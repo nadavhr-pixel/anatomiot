@@ -18763,6 +18763,29 @@
         const g = new THREE.SphereGeometry(1, 40, 28); const m = new THREE.MeshStandardMaterial({ color: 0xe7e2d6, transparent: true, opacity: op || 0.07, depthWrite: false, side: THREE.DoubleSide });
         const h = new THREE.Mesh(g, m); h.scale.set(80, 102, 88); h.position.set(0, 2, 1615); h.renderOrder = 30; Z.S.scene.add(h); Z.extras.push(h); return h;
       }
+      // ---------- meninges (v4.23): ellipsoid shells around the brain, with a cut-away window on the left-upper side
+      const MC = [0, 8, 1628];
+      const SHELL = { arach: [72, 94, 76], dura: [76, 98, 80], skull: [81, 103, 85] };
+      function shell(sc, color, op, opts) {
+        opts = opts || {}; const grp = new THREE.Group(); const w = opts.cut === false ? 0 : 0.75, top = 1.55;
+        const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.6, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: op >= 0.99, emissive: opts.emissive || 0x000000 });
+        const add = (g) => { const m = new THREE.Mesh(g, mat); m.rotation.x = Math.PI / 2; grp.add(m); };
+        if (w) { add(new THREE.SphereGeometry(1, 72, 48, Math.PI + w, 2 * Math.PI - 2 * w)); add(new THREE.SphereGeometry(1, 24, 24, Math.PI - w, 2 * w, top, Math.PI - top)); }
+        else add(new THREE.SphereGeometry(1, 72, 48));
+        grp.scale.set(sc[0], sc[1], sc[2]); grp.position.set(MC[0], MC[1], MC[2]); grp.renderOrder = opts.ro || 12;
+        grp.children.forEach(c => c.renderOrder = opts.ro || 12);
+        Z.S.scene.add(grp); Z.extras.push(grp); grp.mat = mat; Z.S.kick(); return grp;
+      }
+      // points on an ellipsoid arc (front → over the top → back) for CSF in the subarachnoid space
+      function arc(sc, ang, n) { const out = []; for (let i = 0; i <= (n || 24); i++) { const t = -1.25 + 2.5 * i / (n || 24); const x = Math.sin(ang) * Math.cos(t), y = Math.sin(t), z = Math.cos(ang) * Math.cos(t); out.push([MC[0] + sc[0] * x, MC[1] + sc[1] * y, MC[2] + sc[2] * z]); } return out; }
+      const SUBA = [69.5, 91.5, 73.5];
+      function meninges(o) {
+        o = o || {};
+        const dura = shell(SHELL.dura, o.duraC || 0xcbd5e1, o.duraOp || 0.88, { ro: 14 });
+        const arach = shell(SHELL.arach, o.arachC || 0xf0abfc, o.arachOp || 0.6, { ro: 13 });
+        return { dura, arach };
+      }
+      function csfAround(color, n) { const paths = []; for (let a = -1.1; a <= 1.11; a += 0.37) paths.push(arc(SUBA, a, 30)); return flow(paths, { n: n || 150, color: color || 0x38bdf8, speed: 0.22, size: 6 }); }
       // ---------- scenarios ----------
       // CSF route on each side: lateral ventricle → interventricular foramen → 3rd ventricle → aqueduct → 4th ventricle → out
       const CSF = (sx) => [[19 * sx, 30, 1630], [18 * sx, 14, 1638], [12 * sx, -6, 1634], [4 * sx, -9, 1626], [0.5 * sx, -3, 1620], [0, 6, 1616], [0, 11.5, 1615], [0, 13.5, 1604], [0, 20, 1592], [5 * sx, 26, 1584], [13 * sx, 26, 1582], [20 * sx, 24, 1578]];
@@ -18792,6 +18815,49 @@
               label('Shunt – צינורית', [-58, 36, 1684]); label('שסתום', [-86, 56, 1634]); label('↓ לחלל הבטן', [-46, 60, 1436], 'bp-lab bp-dim');
               later(() => { flow([sh.slice().concat([[-44, 56, 1400]]), sh], { n: 60, color: 0x7dd3fc, speed: 0.45, size: 2.4 }); grow(['bp_latvL', 'bp_latvR'], 1.0, 4500); grow(['bp_v3'], 1.0, 4500);
                 let v = 0.9; const t0 = performance.now(); every((now) => { v = Math.max(0.2, 0.9 - (now - t0) / 6500); Gauge(v); }); }, 700); } }
+        ] },
+        { id: 'mgioma', icon: '🟠', t: 'Meningioma', he: 'Meningioma – גידול שפיר של קרומי המוח', steps: [
+          { t: 'קרומי המוח (Meninges)', v: { target: MC, yaw: 1.2, pitch: 0.42, dist: 470 },
+            h: `המוח עטוף בשלושה קרומים, מבחוץ פנימה: <b>Dura mater</b> – הקרום החיצוני, העבה והחזק, הצמוד לעצמות הגולגולת; <b>Arachnoid mater</b> – קרום דק, כמו קורי עכביש; ו־<b>Pia mater</b> – קרום דק שצמוד לחלוטין למוח ומלווה את ה־Gyri וה־Sulci.<br>בין ה־Arachnoid ל־Pia נמצא ה־<b>Subarachnoid space</b>, שבו זורם ה־<b>CSF</b> (הנקודות הכחולות). דרך ה־<b>Arachnoid villi</b> ה־CSF נספג אל הסינוסים הוורידיים.<br><span class="text-slate-400">בדגם חתכנו חלון בצד שמאל למעלה, כדי לראות את השכבות.</span>`,
+            go() { show(CORTEX.concat(CBL, STEM)); meninges(); head(0.06); csfAround();
+              label('Dura mater', [58, -40, 1700]); label('Arachnoid mater', [50, 30, 1702], 'bp-lab bp-yel'); label('Pia mater (על פני המוח)', [52, 0, 1660], 'bp-lab bp-dim'); label('Subarachnoid space – CSF', [-10, -60, 1700]); } },
+          { t: 'Meningioma: גידול שגדל מתאי הקרומים', v: { target: [30, 4, 1660], yaw: 1.25, pitch: 0.45, dist: 400 },
+            h: `<b>Meningioma</b> הוא <b>גידול שפיר</b> של רקמת ה־<b>Meninges</b> – הוא מתחיל מתאים של ה־<b>Arachnoid</b> (באזור ה־Arachnoid villi), צמוד ל־Dura.<br>הגידול גדל <b>מחוץ למוח</b> – לא בתוך רקמת המוח – אבל הגולגולת קשיחה ואין לו לאן להתרחב, ולכן הוא <b>לוחץ על המוח מבחוץ</b>. ככל שהוא גדל, הלחץ על רקמת המוח שמתחתיו ועל הלחץ התוך־גולגולתי עולה.`,
+            go() { show(CORTEX.concat(CBL, STEM)); meninges({ duraOp: 0.8 }); head(0.05); csfAround(0x38bdf8, 90);
+              const tm = new THREE.Mesh(new THREE.SphereGeometry(1, 36, 24), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.5, emissive: 0x7c2d12 }));
+              tm.position.set(47, 4, 1681); tm.scale.setScalar(2); tm.renderOrder = 20; Z.S.scene.add(tm); Z.extras.push(tm);
+              const t0 = performance.now(); every((now) => { const k = Math.min(1, (now - t0) / 5200); tm.scale.setScalar(2 + 15 * k); tm.position.set(47 - 6 * k, 4, 1681 - 5 * k); Gauge(0.18 + 0.6 * k); });
+              later(() => { pulse(['bp_precL', 'bp_postcL'], C_LES, 300); grow(['bp_precL', 'bp_postcL'], 0.93, 3600, MC); }, 1500);
+              label('Meningioma', [64, 4, 1712], 'bp-lab bp-red'); label('לחץ על המוח', [30, 30, 1650], 'bp-lab bp-dim'); } },
+          { t: 'מה זה עושה למטופל?', v: { target: [20, 0, 1640], yaw: 1.4, pitch: 0.3, dist: 480 },
+            h: `למרות שהגידול <b>שפיר</b>, יש <b>חשש ללחץ הרסני על המוח</b>: הרקמה שמתחתיו נלחצת והתפקוד שלה נפגע, והלחץ התוך־גולגולתי עולה.<br>מה שהמטופל מרגיש תלוי ב<b>מיקום</b>: כאן הגידול לוחץ על ה־<b>Precentral gyrus</b> השמאלי (הקורטקס המוטורי), ולכן צפויה <b>חולשה בצד ימין</b> של הגוף (הצד הנגדי). לחץ גבוה גורם גם ל<b>כאבי ראש</b>.<br><span class="text-slate-400">הטיפול נקבע לפי הגודל והמיקום – לעיתים מעקב, ולעיתים הסרה בניתוח.</span>`,
+            go() { show(CORTEX.concat(CBL, STEM)); meninges({ duraOp: 0.75 }); Gauge(0.78);
+              const tm = new THREE.Mesh(new THREE.SphereGeometry(17, 36, 24), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.5, emissive: 0x7c2d12 })); tm.position.set(41, 4, 1676); tm.renderOrder = 20; Z.S.scene.add(tm); Z.extras.push(tm);
+              grow(['bp_precL', 'bp_postcL'], 0.93, 1, MC); pulse(['bp_precL'], C_LES, 300);
+              label('Precentral gyrus – נלחץ', [44, -18, 1650], 'bp-lab bp-red'); label('→ חולשה בצד ימין', [10, -40, 1600], 'bp-lab bp-yel'); } }
+        ] },
+        { id: 'mgitis', icon: '🦠', t: 'Meningitis', he: 'Meningitis – דלקת של קרומי המוח', steps: [
+          { t: 'המצב התקין: CSF צלול ב־Subarachnoid space', v: { target: MC, yaw: 1.2, pitch: 0.42, dist: 470 },
+            h: `ה־<b>CSF</b> זורם ב־<b>Subarachnoid space</b> – בין ה־<b>Arachnoid</b> ל־<b>Pia mater</b> – סביב כל המוח וחוט השדרה. הוא מגן על המוח, מזין אותו ומפנה ממנו פסולת. במצב תקין ה־CSF צלול ונקי.`,
+            go() { show(CORTEX.concat(CBL, STEM)); meninges(); head(0.06); csfAround();
+              label('Dura mater', [58, -40, 1700]); label('Arachnoid mater', [50, 30, 1702], 'bp-lab bp-yel'); label('Subarachnoid space – CSF', [-10, -60, 1700]); } },
+          { t: 'Meningitis: זיהום מדליק את הקרומים', v: { target: MC, yaw: 1.2, pitch: 0.42, dist: 470 },
+            h: `<b>Meningitis</b> היא <b>דלקת של ה־Meninges</b>, בגלל <b>זיהום חיידקי או ויראלי</b>. החיידקים או הנגיפים (הנקודות הירוקות) מתפשטים ב־<b>Subarachnoid space</b> יחד עם ה־CSF – סביב כל המוח וחוט השדרה – והקרומים מודלקים (אדום).<br>הדלקת <b>מסכנת את המוח ואת חוט השדרה</b>, ולכן זה <b>מצב חירום</b>.`,
+            demo: `<div class="bp-draw"><div class="bp-note">הסימנים:</div><div class="flex flex-wrap gap-1.5 mt-1">${[['🤕', 'כאבי ראש'], ['🦒', 'נוקשות בצוואר'], ['🌡️', 'חום'], ['😵‍💫', 'בלבול'], ['💡', 'פוטופוביה – רגישות לאור']].map(([i, t]) => `<span class="px-2.5 py-1 rounded-xl bg-red-950/50 border border-red-700/60 text-red-100 text-[12.5px] font-extrabold">${i} ${t}</span>`).join('')}</div></div>`,
+            go() { show(CORTEX.concat(CBL, STEM)); const m = meninges({ arachC: 0xef4444, arachOp: 0.7, duraC: 0xfca5a5, duraOp: 0.85 }); head(0.05);
+              paint(CORTEX, [0.95, 0.66, 0.62]);
+              every((now) => { const k = 0.5 + 0.5 * Math.sin(now / 280); m.arach.mat.emissive.setRGB(0.35 * k, 0.02, 0.02); m.dura.mat.emissive.setRGB(0.18 * k, 0.01, 0.01); });
+              const csf = csfAround(0xfca5a5, 120); csf.rate = 0.7;
+              const bugs = csfAround(0x4ade80, 70); bugs.rate = 0.9; let n = 10; const t0 = performance.now();
+              every((now) => { bugs.fade = Math.min(1, (now - t0) / 1500); });
+              label('קרומים מודלקים', [52, 30, 1704], 'bp-lab bp-red'); label('חיידקים / נגיפים ב־CSF', [-10, -60, 1702], 'bp-lab bp-yel'); } },
+          { t: 'אבחון וטיפול: Lumbar puncture ואנטיביוטיקה', v: { target: [0, 20, 1600], yaw: 1.3, pitch: 0.15, dist: 520 },
+            h: `כדי לאבחן Meningitis עושים <b>Lumbar Puncture (LP)</b> – דיקור מותני: מחט מוחדרת בין החוליות <b>L3–L4</b> או <b>L4–L5</b>, ושואבים <b>CSF</b> מה־<b>Subarachnoid space</b> כדי לבדוק אותו. בגובה הזה כבר אין חוט שדרה (הוא מסתיים ב־Conus medullaris בגובה L1–L2), ולכן הדיקור בטוח.<br><b>הטיפול:</b> <b>אנטיביוטיקה</b> ו<b>סטרואידים</b>.`,
+            demo: `<div class="bp-draw"><div class="bp-note">Lumbar puncture – מבט מהצד</div><svg viewBox="0 0 320 150" class="bp-svg"><rect x="0" y="0" width="320" height="150" fill="none"/>${[0, 1, 2].map(i => `<rect x="${40 + i * 90}" y="62" width="62" height="40" rx="8" fill="#e7e2d6"/><path d="M${102 + i * 90} 72 l14 0 l0 22 l-14 0" fill="#e7e2d6"/><text x="${71 + i * 90}" y="88" text-anchor="middle" font-size="12" font-weight="800" fill="#334155">L${3 + i}</text>`).join('')}<rect x="20" y="40" width="290" height="16" rx="8" fill="#7dd3fc" opacity=".55"/><text x="24" y="34" font-size="11" fill="#7dd3fc" font-weight="800">Subarachnoid space – CSF</text><path d="M118 140 L118 50" stroke="#e5e7eb" stroke-width="3"/><path d="M112 140 h12" stroke="#94a3b8" stroke-width="6"/><circle cx="118" cy="50" r="3" fill="#ef4444"/><text x="128" y="132" font-size="11" fill="#fca5a5" font-weight="800">מחט בין L3 ל־L4</text></svg></div>`,
+            go() { show(CORTEX.concat(CBL, STEM)); const m = meninges({ arachC: 0xfca5a5, arachOp: 0.6, duraOp: 0.8 });
+              const down = []; for (let i = 0; i < 6; i++) down.push([[(-8 + i * 3), 30, 1560], [(-8 + i * 3), 34, 1520], [(-8 + i * 3), 36, 1470]]);
+              flow(down, { n: 60, color: 0x38bdf8, speed: 0.3, size: 4.2 }); csfAround(0x38bdf8, 80);
+              label('↓ CSF ממשיך סביב חוט השדרה', [0, 36, 1478], 'bp-lab bp-dim'); } }
         ] },
         { id: 'broca', icon: '🗣️', t: "Broca's aphasia", he: 'פגיעה באזור Broca – אפזיה מוטורית', steps: [
           { t: 'איפה נמצא אזור Broca?', v: VIEW.left,
@@ -18945,7 +19011,7 @@
         const men = document.getElementById('neuroPartMeninBtn'); if (!men || document.getElementById('neuroPartPathBtn')) return;
         const b = document.createElement('button'); b.type = 'button'; b.id = 'neuroPartPathBtn';
         b.className = 'px-3 py-2.5 rounded-xl border-2 text-sm font-extrabold transition text-start sm:col-span-2 border-pink-500/60 bg-pink-500/10 text-pink-100';
-        b.innerHTML = '🩺 מה קורה למוח כש…? – הדמיית פגיעות ומחלות <span class="block text-[11px] font-bold text-pink-200/80">Hydrocephalus · אפזיות Broca / Wernicke / Conduction · Neglect · Phineas Gage · פרקינסון · אטקסיה</span>';
+        b.innerHTML = '🩺 מה קורה למוח כש…? – הדמיית פגיעות ומחלות <span class="block text-[11px] font-bold text-pink-200/80">Hydrocephalus · Meningioma · Meningitis · אפזיות Broca / Wernicke / Conduction · Neglect · Phineas Gage · פרקינסון · אטקסיה</span>';
         men.after(b);
         b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); open(); });
         const fill = () => { b.hidden = GameState.lang === 'ar'; };
@@ -20025,7 +20091,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1795809802';
+      const BUILD = '1795893312';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
