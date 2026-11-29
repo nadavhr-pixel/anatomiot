@@ -17803,13 +17803,17 @@
         S.glow = (id, c, on) => { const o = S.objs[id]; if (!o) return; o.material.emissive.copy(col(on ? c : 0x000000)); S.kick(); };
         S.project = (v) => { const p = (v.isVector3 ? v.clone() : new THREE.Vector3().fromArray(v)).project(cam); return [(p.x + 1) / 2 * S.w, (1 - p.y) / 2 * S.h, p.z]; };
         // ---- input: drag = rotate, wheel / pinch = zoom, tap = pick
-        const el = R.domElement, pts = new Map(); let drag = null, pinch = null, moved = 0;
+        const el = R.domElement, pts = new Map(); let drag = null, pinch = null, moved = 0; const rc = new THREE.Raycaster();
         el.addEventListener('pointerdown', (e) => { el.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; S.goal = null;
           if (pts.size === 1) drag = { x: e.clientX, y: e.clientY, yaw: S.yaw, pitch: S.pitch };
-          if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), dist: S.dist }; drag = null; } });
+          if (pts.size === 2) { const [a, b] = [...pts.values()]; const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), dist: S.dist, t: S.t.clone(), P: anchorAt(mx, my), mx, my }; drag = null; } });
         el.addEventListener('pointermove', (e) => {
           if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
-          if (pinch && pts.size >= 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); S.dist = Math.max(o.minDist || 30, Math.min(o.maxDist || 2000, pinch.dist * pinch.d / Math.max(10, d))); moved += 10; S.kick(); return; }
+          if (pinch && pts.size >= 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+            const nd = Math.max(o.minDist || 30, Math.min(o.maxDist || 2000, pinch.dist * pinch.d / Math.max(10, d))), k = nd / pinch.dist;
+            S.dist = nd; S.t.copy(pinch.P).add(pinch.t.clone().sub(pinch.P).multiplyScalar(k));
+            // two fingers moving together = pan
+            pan((a[0] + b[0]) / 2 - pinch.mx, (a[1] + b[1]) / 2 - pinch.my); moved += 10; S.kick(); return; }
           if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; moved = Math.max(moved, Math.abs(dx) + Math.abs(dy));
           S.yaw = drag.yaw - dx * 0.008; S.pitch = Math.max(-1.45, Math.min(1.45, drag.pitch + dy * 0.008)); S.kick();
         });
@@ -17817,8 +17821,25 @@
           if (pts.size < 2) pinch = null;
           if (pts.size === 0) { if (drag && moved < 6 && S.onPick) pick(e); drag = null; } };
         el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
-        el.addEventListener('wheel', (e) => { e.preventDefault(); S.goal = null; S.dist = Math.max(o.minDist || 30, Math.min(o.maxDist || 2000, S.dist * Math.exp(e.deltaY * 0.0012))); S.kick(); }, { passive: false });
-        const rc = new THREE.Raycaster();
+        el.addEventListener('wheel', (e) => { e.preventDefault(); S.goal = null;
+          const nd = Math.max(o.minDist || 30, Math.min(o.maxDist || 2000, S.dist * Math.exp(e.deltaY * 0.0012))), k = nd / S.dist;
+          const now = performance.now(); if (!wz || now - wz.t > 300 || Math.abs(e.clientX - wz.x) + Math.abs(e.clientY - wz.y) > 6) wz = { t: now, x: e.clientX, y: e.clientY, P: anchorAt(e.clientX, e.clientY) }; else wz.t = now;
+          const off = S.t.clone().sub(wz.P).multiplyScalar(k); S.t.copy(wz.P).add(off); S.dist = nd; S.kick(); }, { passive: false });
+        // zoom toward the point under the fingers / cursor: the surface hit there, or the point on the plane through the target
+        let wz = null;
+        function anchorAt(cx, cy) {
+          place(); cam.updateMatrixWorld(true);
+          const r = el.getBoundingClientRect(); const v = new THREE.Vector2((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1);
+          rc.setFromCamera(v, cam);
+          try { const hits = rc.intersectObjects(Object.values(S.objs).filter(x => x.visible && x.material && x.material.opacity > 0.3), false); if (hits.length) return hits[0].point.clone(); } catch (err) { }
+          const n = new THREE.Vector3(); cam.getWorldDirection(n); const pl = new THREE.Plane().setFromNormalAndCoplanarPoint(n, S.t); const p = new THREE.Vector3();
+          return rc.ray.intersectPlane(pl, p) ? p : S.t.clone();
+        }
+        function pan(dx, dy) {
+          if (!pinch) return; const wpp = 2 * S.dist * Math.tan(cam.fov * Math.PI / 360) / S.h;
+          const right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), upv = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
+          S.t.addScaledVector(right, -dx * wpp).addScaledVector(upv, dy * wpp);
+        }
         function pick(e) {
           const r = el.getBoundingClientRect(); const v = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
           rc.setFromCamera(v, cam); const hits = rc.intersectObjects(S.pickable.filter(x => x.visible && x.material.opacity > 0.35), false);
@@ -20091,7 +20112,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1795893312';
+      const BUILD = '1795950561';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
