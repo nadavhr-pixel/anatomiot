@@ -17964,6 +17964,11 @@
       const CARP = ['scaph', 'lun', 'triq', 'pisi', 'trpm', 'trpd', 'cap', 'ham'];
       const HANDM = [...CARP, ...HAND.mc, ...HAND.pp, ...HAND.mp, ...HAND.dp].map(k => 'ul_' + k);
       const NERVE_C = [0.98, 0.84, 0.18], ART_C = [0.86, 0.15, 0.17], VEIN_C = [0.18, 0.36, 0.86], LIG_C = [0.93, 0.93, 0.88], BONEC = [0.90, 0.86, 0.76], MUSC = [0.80, 0.37, 0.33];
+      // v4.23: brachial plexus coloured by cord – medial = blue, lateral = green, posterior = yellow (median = from lateral + medial)
+      const CORD_COL = { M: [0.25, 0.52, 1.0], L: [0.22, 0.82, 0.38], P: [0.99, 0.84, 0.15], LM: [0.16, 0.76, 0.80], N: [0.95, 0.90, 0.78] };
+      const CORD_OF = { nv_cM: 'M', nv_uln: 'M', nv_mp: 'M', nv_mbc: 'M', nv_mac: 'M', nv_cL: 'L', nv_mc: 'L', nv_lp: 'L', nv_med: 'LM',
+        nv_cP: 'P', nv_dP: 'P', nv_ax: 'P', nv_rad: 'P', nv_us: 'P', nv_ls: 'P', nv_td: 'P' };
+      const NVC = (k) => CORD_COL[CORD_OF[k] || 'N'];
       const BONES = ['l_scapula', 'l_clavR', 'l_humerus', 'l_manub', 'l_sternum', 'l_rib1R', 'l_cc1R', 'mu_radius', 'mu_ulna'];
 
       // ---------- 1) learning topic 'ulnv'
@@ -17974,7 +17979,7 @@
         const W = (m, x) => Object.assign({ whole: true, m: Array.isArray(m) ? m : [m] }, x || {});
         const part = (k, meshes, kind) => { const r = NV[k]; return VP(r[0], `${r[1]}${r[1].includes(r[0]) ? '' : ` (${r[0]})`}`, `${r[2]} (${r[0]})`, [200, 150], { kind: kind || 'nerve', dhe: r[3], dar: r[4], p3: W(meshes || k) }); };
         const PT = (en, he, ar, dhe, dar, at, r, meshes) => VP(en, `${he} (${en})`, `${ar} (${en})`, [200, 150], { kind: 'feature', dhe, dar, p3: { m: meshes, at, r } });
-        const base = {}; Object.keys(NV).forEach(k => { base[k] = k.startsWith('nv_') ? NERVE_C : k.startsWith('ar_') ? ART_C : k.startsWith('vn_') ? VEIN_C : k.startsWith('ul_') && !CARP.includes(k.slice(3)) && !/^ul_(mc|pp|mp|dp)/.test(k) ? LIG_C : BONEC; });
+        const base = {}; Object.keys(NV).forEach(k => { base[k] = k.startsWith('nv_') ? NVC(k) : k.startsWith('ar_') ? ART_C : k.startsWith('vn_') ? VEIN_C : k.startsWith('ul_') && !CARP.includes(k.slice(3)) && !/^ul_(mc|pp|mp|dp)/.test(k) ? LIG_C : BONEC; });
         base.l_iomFA = LIG_C;
         const stage = (id, he, ar, parts, ctx, d3) => {
           const meshes = new Set(ctx); Object.values(parts).forEach(p => (p.p3.m || []).forEach(m => meshes.add(m))); ((d3 && d3.ghosts) || []).forEach(g => meshes.delete(g));
@@ -17986,7 +17991,7 @@
         const PLEX = [...ROOTS, ...TRUNKS, 'nv_dA', 'nv_dP', ...CORDS];
         stage('ul_plex', 'ה־Brachial plexus: Roots → Trunks → Divisions → Cords', 'الضفيرة العضدية: الجذور ← الجذوع ← الأقسام ← الحبال', P(PLEX),
           ['l_clavR', 'l_rib1R', 'l_scapula', 'l_humerus', 'l_manub', 'l_cc1R', 'ar_subcl', 'ar_ax', 'nv_mc', 'nv_med', 'nv_uln', 'nv_ax', 'nv_rad'],
-          { view: 'anterior', target: [-82, 18, 1425], half: 78, ghosts: ['l_clavR'], base: { ar_subcl: [0.95, 0.55, 0.55], ar_ax: [0.95, 0.55, 0.55], nv_mc: [0.93, 0.88, 0.62], nv_med: [0.93, 0.88, 0.62], nv_uln: [0.93, 0.88, 0.62], nv_ax: [0.93, 0.88, 0.62], nv_rad: [0.93, 0.88, 0.62] } });
+          { view: 'anterior', target: [-82, 18, 1425], half: 78, ghosts: ['l_clavR'], base: { ar_subcl: [0.95, 0.55, 0.55], ar_ax: [0.95, 0.55, 0.55] } });
         stage('ul_term', 'חמשת הענפים הסופיים והענפים הקצרים של ה־Cords', 'الفروع النهائية الخمسة والفروع القصيرة للحبال',
           P(['nv_mc', 'nv_ax', 'nv_rad', 'nv_med', 'nv_uln', 'nv_lp', 'nv_mp', 'nv_mbc', 'nv_mac', 'nv_us', 'nv_ls', 'nv_td']),
           ['l_clavR', 'l_rib1R', 'l_scapula', 'l_humerus', 'l_manub', 'l_sternum', 'l_cc1R', 'sm_rib2', 'sm_rib3', 'sm_rib4', 'ar_ax', ...PLEX],
@@ -18218,7 +18223,7 @@
         if (!B.S) return; B.layers[l] = !B.layers[l]; paintLayers();
         const list = l === 'nerve' ? NERVES : l === 'art' ? ARTS : l === 'vein' ? VEINS : LIGS;
         const color = l === 'nerve' ? NERVE_C : l === 'art' ? ART_C : l === 'vein' ? VEIN_C : LIG_C;
-        if (B.layers[l]) { await ensure(list, color, { opacity: 0 }); list.forEach(m => { if (l !== 'nerve' || !B.nvOff.has(m)) B.S.fade(m, 1, 400); }); }
+        if (B.layers[l]) { await ensure(list, color, { opacity: 0 }); if (l === 'nerve') list.forEach(m => B.S.get(m) && B.S.setColor(m, NVC(m))); list.forEach(m => { if (l !== 'nerve' || !B.nvOff.has(m)) B.S.fade(m, 1, 400); }); }
         else list.forEach(m => B.S.fade(m, 0, 300));
         if (l === 'nerve') { refreshNerves(); paintNv(); }
         info();
@@ -18260,8 +18265,8 @@
         const own = B.sel ? (NERV[B.sel] || []) : [], path = new Set(); own.forEach(n => (CHAIN[n] || []).forEach(x => path.add(x)));
         NERVES.forEach(n => {
           const o = B.S.get(n); if (!o) return;
-          const c = own.includes(n) ? [1, 0.93, 0.25] : path.has(n) ? [0.99, 0.82, 0.30] : (own.length ? [0.62, 0.57, 0.38] : NERVE_C);
-          B.S.setColor(n, c); B.S.glow(n, own.includes(n) ? 0x8a6d00 : path.has(n) ? 0x3d2f00 : 0, own.includes(n) || path.has(n));
+          const c = own.includes(n) || path.has(n) || !own.length ? NVC(n) : [0.55, 0.53, 0.50];
+          B.S.setColor(n, c); B.S.glow(n, own.includes(n) ? 0x6b5a2a : path.has(n) ? 0x2a2410 : 0, own.includes(n) || path.has(n));
         });
       }
       function info(extraHtml) {
@@ -20112,7 +20117,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1795950561';
+      const BUILD = '1795967170';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
