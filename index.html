@@ -10525,7 +10525,7 @@
         if (c.whole) {
           const own = hits.find(h => c.whole.includes(h.object));
           const other = hits[0] && !c.whole.includes(hits[0].object);
-          const res = { p: own ? own.point : c.p, hidden: !own || (other && hits[0].distance < own.distance - 1) };
+          const res = { p: own ? own.point : c.p, hidden: own ? (other && hits[0].distance < own.distance - 1) : (!!hits[0] && hits[0].distance < dist - 1) };   // a mesh that is not a ray blocker itself (e.g. a ligament) is hidden only if something lies in front of it
           if (!res.hidden && (!accept || accept(res))) return res; if (!res.hidden && !firstVis) firstVis = res; if (!first) first = res; continue;
         }
         // a hit on the part's own bone within the highlight radius still counts as "visible" (joints, surfaces)
@@ -15990,6 +15990,8 @@
         // a fixed anchor on a surface that faces away from the camera is hidden (otherwise it floats beside the bone)
         if (s && (s.n || s.ns) && V3.cam) { const cp = V3.cam.position; let fi = 0; out = out.filter(a => { if (a.auto || !a.p) return true; const n = (s.ns && s.ns[fi]) || s.n; fi++; if (!n) return true; const d = cp.clone().sub(a.p).normalize(); return d.x * n[0] + d.y * n[1] + d.z * n[2] > 0.12; }); }
         if (!E || !k || !s || !s.m) return out;
+        // a whole-mesh part is anchored on the mesh itself, which already moved – adding the offset again would point beside it
+        if (s.whole && !s.at) return out;
         // a space between two split layers can name its own offset (half-way between them)
         if (s.xo) { out.forEach(a => { if (a.p && a.p.isVector3) a.p.add(new THREE.Vector3(s.xo[0] * k, s.xo[1] * k, s.xo[2] * k)); }); return out; }
         const moved = s.m.filter(n => E[n]); if (!moved.length) return out;
@@ -16654,7 +16656,7 @@
       const STN_CTX = [...STN];   // the sternum on its own; only the costal cartilages stay, to show where the ribs attach
       VIS_DIAGRAMS.tx_stern = { topic: 'thorax', vb: [440, 320], svg: SVG, ask: ASK, fig: ['l17', 'l19'],
         title: { he: 'עצם החזה (Sternum) – תלת־ממד', ar: 'عظم القص – ثلاثي الأبعاد' }, parts: pStern,
-        d3: D3({ meshes: STN_CTX, base: Object.assign(baseOf(STN_CTX), { l_manub: [0.96, 0.76, 0.42], l_sternum: [0.94, 0.90, 0.80], sm_xiph: [0.52, 0.78, 0.96] }), view: 'txAnt', views: ['txAnt', 'txAL', 'txRL'], target: [0, -82, 1316], half: 118, aspect: 0.62,
+        d3: D3({ meshes: STN_CTX, base: Object.assign(baseOf(STN_CTX), { l_manub: [0.90, 0.52, 0.50], l_sternum: [0.94, 0.90, 0.80], sm_xiph: [0.52, 0.78, 0.96] }), view: 'txAnt', views: ['txAnt', 'txAL', 'txRL'], target: [0, -82, 1316], half: 118, aspect: 0.62,
           explode: { l_manub: [0, 0, 14], sm_xiph: [0, 0, -14] }, xlbl: { he0: '✂️ הפרד את חלקי עצם החזה', he1: '🔗 החזר למקום', ar0: '✂️ افصل أجزاء القص', ar1: '🔗 أعِدها' } }) };
 
       const R6 = ['sm_rib6'];
@@ -16689,7 +16691,7 @@
       // =============================== LIGAMENTS ===============================
       const LV = ['s_L2', 's_L3', 's_L4', 's_dL2', 's_dL3', 's_npL2', 's_npL3'];
       const LG = ['x_all', 'x_pll', 'x_flav', 'x_isl', 'x_ssl'], ITL = ['x_itl23R', 'x_itl34R', 'x_itl23L', 'x_itl34L'];
-      const LGC = { x_all: [0.93, 0.30, 0.30], x_pll: [0.62, 0.36, 0.90], x_flav: [0.98, 0.84, 0.18], x_isl: [0.22, 0.75, 0.40], x_ssl: [0.98, 0.55, 0.15], x_itl23R: [0.25, 0.60, 0.98], x_itl34R: [0.25, 0.60, 0.98], x_itl23L: [0.25, 0.60, 0.98], x_itl34L: [0.25, 0.60, 0.98] };
+      const LGC = { x_all: [0.93, 0.30, 0.30], x_pll: [0.62, 0.36, 0.90], x_flav: [0.16, 0.72, 0.72], x_isl: [0.22, 0.75, 0.40], x_ssl: [0.93, 0.42, 0.72], x_itl23R: [0.25, 0.60, 0.98], x_itl34R: [0.25, 0.60, 0.98], x_itl23L: [0.25, 0.60, 0.98], x_itl34L: [0.25, 0.60, 0.98] };
       const pCol = {
         all: mk('Anterior longitudinal ligament', 'Anterior longitudinal ligament (הרצועה האורכית הקדמית)', 'الرباط الطولي الأمامي', 'lgC', 'ALL – מכסה את המשטח הקדמי של עמוד השדרה: גופי החוליות והדיסקים. עבה וצרה יותר מעל גופי החוליות, ו"רזה" ורחבה יותר באזור הדיסקים. בנויה מ־3 שכבות: Superficial שעוברת 3–4 חוליות, Intermediate שמכסה 2–3 חוליות, ו־Deep layer שעוברת חוליה אחת. מגבילה Extension.', 'الرباط الطولي الأمامي – يغطي السطح الأمامي للعمود الفقري: أجسام الفقرات والأقراص. أسمك وأضيق فوق الأجسام وأرقّ عند الأقراص. من 3 طبقات: سطحية تعبر 3–4 فقرات، متوسطة 2–3، وعميقة تعبر فقرة واحدة. يحدّ من البسط.', W(['x_all'], [0, -19, 1045], { v: 'lgAL' })),
         pll: mk('Posterior longitudinal ligament', 'Posterior longitudinal ligament (הרצועה האורכית האחורית)', 'الرباط الطولي الخلفي', 'lgC', 'PLL – בצד הפנימי של עמוד השדרה (בתוך התעלה), צמודה לגופי החוליות ולדיסקים, מ־C2 ועד ה־Sacrum. עבה יותר באזור הצווארי והמותני וצרה באזור החזי. הסיבים שלה חלקים ואורכיים יותר מבקדמית, ותפקידה העיקרי – מניעת כיפוף יתר (Flexion).', 'الرباط الطولي الخلفي – على الوجه الداخلي للعمود (داخل القناة) ملاصق للأجسام والأقراص من C2 حتى العجز. أسمك في الرقبة والقطن وأضيق في الصدر. وظيفته الأساسية منع الثني الزائد.', W(['x_pll'], [0, 17, 1045], { v: 'lgPL' })),
@@ -16707,7 +16709,7 @@
 
       const CV_B = ['o_occ', 'a_C1', 'a_C2', 's_C3', 's_C4', 's_C5', 's_C6', 'a_C7'];
       const CV_L = ['l_tl', 'x_crucSup', 'x_crucInf', 'x_alarR', 'x_alarL', 'x_apical', 'x_tect', 'x_paom', 'x_nuch'];
-      const CVC = { o_occ: [0.84, 0.80, 0.72], l_tl: [0.98, 0.55, 0.15], x_crucSup: [0.98, 0.55, 0.15], x_crucInf: [0.98, 0.55, 0.15], x_alarR: [0.25, 0.60, 0.98], x_alarL: [0.25, 0.60, 0.98], x_apical: [0.22, 0.75, 0.40], x_tect: [0.62, 0.36, 0.90], x_paom: [0.93, 0.30, 0.30], x_nuch: [0.98, 0.84, 0.18] };
+      const CVC = { o_occ: [0.84, 0.80, 0.72], l_tl: [0.16, 0.72, 0.72], x_crucSup: [0.16, 0.72, 0.72], x_crucInf: [0.16, 0.72, 0.72], x_alarR: [0.25, 0.60, 0.98], x_alarL: [0.25, 0.60, 0.98], x_apical: [0.22, 0.75, 0.40], x_tect: [0.62, 0.36, 0.90], x_paom: [0.93, 0.30, 0.30], x_nuch: [0.93, 0.42, 0.72] };
       const NO_NUCH = { hideM: ['x_nuch', 'x_tect', 'x_paom'] };
       const pCv = {
         cruc: mk('Cruciform ligament', 'Cruciform ligament (הרצועה הצלבית)', 'الرباط الصليبي', 'lgV', 'Cruciform ligament – רצועה בצורת צלב מאחורי ה־Dens: החלק הרוחבי הוא ה־Transverse ligament of atlas (בין שני ה־Lateral masses של C1), ומעליו ומתחתיו ה־Longitudinal fascicles – העליון אל שפת ה־Foramen magnum והתחתון אל גוף C2. מחזיקה את ה־Dens צמוד לקשת הקדמית של C1 ומגינה על חוט השדרה.', 'الرباط الصليبي – رباط على شكل صليب خلف السن: الجزء المستعرض هو الرباط المستعرض للأطلس، وفوقه وتحته الحزم الطولية إلى حافة الثقبة العظمى وإلى جسم C2. يثبّت السن ويحمي النخاع الشوكي.', W(['l_tl', 'x_crucSup', 'x_crucInf'], [0, 16, 1543], Object.assign({ v: 'lgPS', forceV: 'lgPS' }, NO_NUCH))),
@@ -20378,7 +20380,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1795988819';
+      const BUILD = '1796018407';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
