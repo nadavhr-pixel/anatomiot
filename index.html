@@ -20704,14 +20704,16 @@
       // the 3D limb of "בנה את הגפה" with ONE muscle on it (highlighted); 4 movements – the right one is a movement
       // the muscle is an agonist of; after every answer the muscle performs that movement (the same engine as "בנה את הגפה")
       const OPP = { shFlex: 'shExt', shExt: 'shFlex', shAbd: 'shAdd', shAdd: 'shAbd', shIR: 'shER', shER: 'shIR', elFlex: 'elExt', elExt: 'elFlex', scElev: 'scDep', scDep: 'scElev', scRet: 'scPro', scPro: 'scRet', scUp: 'scDown', scDown: 'scUp' };
-      const KN = 10;
+      const KN = 10, KSYN = ['coraco', 'anc'];
       const UBm = () => window.ULBuild && window.ULBuild.move;
       const King = {
         ok() { return !!(window.ULBuild && window.ULBuild.stage && UBm() && window.Mini3D && Mini3D.ok()); },
-        pool() { const M = UBm(); if (!M) return []; const T = window.SHM_TABLE; return Object.keys(T.byKey).filter(k => M.MOVES.some(m => (m.A || []).includes(k))); },
+        // agonists of at least one movement, plus Coracobrachialis and Anconeus (only synergists in the model – asked on the movement they assist)
+        pool() { const M = UBm(); if (!M) return []; const T = window.SHM_TABLE; return Object.keys(T.byKey).filter(k => M.MOVES.some(m => (m.A || []).includes(k) || (KSYN.includes(k) && (m.S || []).includes(k)))); },
         q(k) {
           const M = UBm(), pick = (a) => a[Math.floor(Math.random() * a.length)];
-          const right = pick(M.MOVES.filter(m => m.A.includes(k)));
+          const ag = M.MOVES.filter(m => m.A.includes(k)), syn = !ag.length;
+          const right = pick(syn ? M.MOVES.filter(m => (m.S || []).includes(k)) : ag);
           const bad = M.MOVES.filter(m => !['A', 'S'].includes(M.roleOf(m, k)));
           const wrong = [], add = (m) => { if (m && wrong.length < 3 && !wrong.includes(m)) wrong.push(m); };
           // mixed distractors: the opposite movement when it is not this muscle's, one of the same region, the rest from elsewhere
@@ -20719,7 +20721,7 @@
           add(shuffle(bad.filter(m => m.g === right.g && !wrong.includes(m)))[0]);
           shuffle(bad.filter(m => m.g !== right.g)).forEach(add);
           shuffle(bad).forEach(add);
-          return { k, right, opts: shuffle([right, ...wrong]), ans: null };
+          return { k, right, syn, opts: shuffle([right, ...wrong]), ans: null };
         },
         async start() {
           const ks = shuffle(King.pool()).slice(0, KN);
@@ -20767,15 +20769,15 @@
               return `<button type="button" data-g="kans" data-i="${i}" ${q.ans != null ? 'disabled' : ''} class="px-3 py-3 rounded-xl border-2 text-[14px] font-bold text-start ${st}">${esc(m.he)}</button>`; }).join('')}</div>`;
           if (q.ans != null) {
             const ch = q.opts[q.ans], ok = ch === q.right, role = M.roleOf(ch, q.k);
-            const others = M.MOVES.filter(m => m !== q.right && m.A.includes(q.k));
-            const why = ok ? `<b class="text-emerald-300">✅ ${esc(L('נכון!', 'صحيح!'))}</b> <bdi dir="ltr">${esc(nm)}</bdi> הוא אגוניסט של ${esc(q.right.he)}.`
+            const others = M.MOVES.filter(m => m !== q.right && (q.syn ? (m.S || []).includes(q.k) : m.A.includes(q.k)));
+            const why = ok ? `<b class="text-emerald-300">✅ ${esc(L('נכון!', 'صحيح!'))}</b> <bdi dir="ltr">${esc(nm)}</bdi> ` + (q.syn ? `עוזר (סינרגיסט) ב${esc(q.right.he)} – הוא לא האגוניסט העיקרי שלה, אבל זו התנועה שהוא משתתף בה.` : `הוא אגוניסט של ${esc(q.right.he)}.`)
               : `<b class="text-rose-300">❌ ${esc(L('לא בדיוק.', 'ليس تماماً.'))}</b> ` + (role === 'X' ? `${esc(ch.he)} היא תנועה הפוכה – <bdi dir="ltr">${esc(nm)}</bdi> דווקא מתנגד לה (אנטגוניסט).` : role === 'T' ? `ב${esc(ch.he)} <bdi dir="ltr">${esc(nm)}</bdi> רק מייצב את המפרק ולא מבצע את התנועה.` : `<bdi dir="ltr">${esc(nm)}</bdi> לא משתתף ב${esc(ch.he)}.`) + ` התנועה הנכונה: <b class="text-white">${esc(q.right.he)}</b>.`;
             h += `<div class="mt-3 p-3 rounded-xl bg-slate-950/60 border border-slate-700 text-[13px] text-slate-200 leading-relaxed space-y-1">
               <div>${why}</div>
               <div>💡 ${esc(q.right.d)}</div>
               <div class="text-[12px] text-slate-300">🦴 ${esc(q.right.j)} · 📐 ${esc(L('מישור', 'مستوى'))} <b>${esc(q.right.plane)}</b>, ${esc(L('סביב ציר', 'حول محور'))} <b>${esc(q.right.axis)}</b></div>
               <div class="text-[12px] text-slate-300">📋 ${esc(L('פעולות השריר:', 'وظائف العضلة:'))} ${esc(r[12])}</div>
-              ${others.length ? `<div class="text-[12px] text-slate-400">${esc(L('הוא גם אגוניסט של:', 'وهي أيضاً العضلة الرئيسية في:'))} ${others.map(m => esc(m.he)).join(', ')}</div>` : ''}</div>
+              ${others.length ? `<div class="text-[12px] text-slate-400">${esc(q.syn ? L('הוא עוזר גם ב:', 'הוא עוזר גם ב:') : L('הוא גם אגוניסט של:', 'وهي أيضاً العضلة الرئيسية في:'))} ${others.map(m => esc(m.he)).join(', ')}</div>` : ''}</div>
               <div class="flex gap-2 mt-3 flex-wrap"><button type="button" data-g="knext" class="px-5 py-2.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-extrabold">${G.ki + 1 >= KN ? esc(L('🏁 לסיכום', '🏁 إلى الملخص')) : esc(L('השאלה הבאה ←', 'السؤال التالي ←'))}</button>
               <button type="button" data-g="kplay" class="px-4 py-2.5 rounded-xl border-2 border-yellow-500/60 text-yellow-100 font-bold">▶ ${esc(L('הצג שוב את התנועה', 'اعرض الحركة مرة أخرى'))}</button></div>`;
           }
@@ -20842,7 +20844,7 @@
           <p class="text-xs text-slate-400 mt-1">${esc(ar() ? da : dh)}</p></div></div></button>`;
         g.innerHTML = card('mem', '🃏', 'זיכרון שריר', 'ذاكرة العضلات', '16 קלפים הפוכים – התאימו כל שריר ל־Origin, ל־Insertion או לעצבוב שלו', '16 بطاقة مقلوبة – طابقوا كل عضلة مع الـ Origin أو الـ Insertion أو تعصيبها')
           + card('chain', '🧩', 'השלם את השריר', 'أكمل العضلة', 'שריר ← Origin ← Insertion ← עצבוב: גררו את החוליות החסרות, 5 שלבים ברצף', 'عضلة ← Origin ← Insertion ← تعصيب: اسحبوا الحلقات الناقصة، 5 مراحل متتالية')
-          + (King.ok() || window.ULBuild ? card('king', '👑', 'מלך התנועות', 'ملك الحركات', 'שריר מודגש על הגפה בתלת־ממד – בחרו את התנועה שהוא מבצע, וראו אותו מתכווץ', 'عضلة مميّزة على الطرف ثلاثي الأبعاد – اختاروا الحركة التي تقوم بها وشاهدوها تنقبض', King.pool().length || 26) : '');
+          + (King.ok() || window.ULBuild ? card('king', '👑', 'מלך התנועות', 'ملك الحركات', 'שריר מודגש על הגפה בתלת־ממד – בחרו את התנועה שהוא מבצע, וראו אותו מתכווץ', 'عضلة مميّزة على الطرف ثلاثي الأبعاد – اختاروا الحركة التي تقوم بها وشاهدوها تنقبض', King.pool().length || 28) : '');
       }
       function setHub(open) {
         const g = document.getElementById('hubGamesGrid'), b = document.getElementById('hubGamesBtn'); if (!g || !b) return;
@@ -21359,7 +21361,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1796036092';
+      const BUILD = '1796036393';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
