@@ -17449,7 +17449,7 @@
             <div class="text-xs text-slate-400">${esc(L('נענו', 'أُجيب'))}: <b class="text-sky-300">${answered}</b> / ${n}</div>
             <div class="w-full flex flex-wrap gap-1.5">${dots}</div></div>
           <div class="p-4 sm:p-7 rounded-3xl glass-card border border-amber-500/20 shadow-2xl">
-            <div class="flex items-start gap-3 sm:gap-4"><span class="text-2xl sm:text-3xl p-2 rounded-2xl bg-slate-800/90 border border-slate-700/60 shrink-0">${it.q.emoji || '❓'}</span>
+            <div class="flex items-start gap-3 sm:gap-4"><!-- no emoji in exam mode: it can hint at the answer -->
               <h3 class="flex-1 text-base sm:text-xl font-bold text-slate-100 leading-relaxed">${fmt(d.q)}</h3></div>
             <div class="grid grid-cols-1 gap-3 mt-6">${opts}</div>
             ${EX.armSubmit ? `<div class="mt-4 p-3 rounded-xl bg-amber-950/60 border border-amber-700 text-amber-200 text-sm">${esc(missing ? L(`נשארו ${missing} שאלות בלי תשובה. להגיש בכל זאת?`, `بقي ${missing} سؤالاً دون إجابة. التسليم على أي حال؟`) : L('להגיש את הבוחן?', 'تسليم الاختبار؟'))}</div>` : ''}
@@ -21361,7 +21361,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1796036393';
+      const BUILD = '1796047932';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
@@ -26690,6 +26690,7 @@
       document.getElementById('questionEmoji').textContent = qObj.emoji || '🔬';
       document.getElementById('questionText').textContent = langData.q;
       renderVisualStage(qObj);
+      if (GameState.mode === 'survival') document.getElementById('questionEmoji').classList.add('hidden');
 
       // Reset feedback card
       document.getElementById('speedBadge').classList.add('hidden');
