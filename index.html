@@ -8934,11 +8934,13 @@
       if (show('a22')) f += `<ellipse cx="350" cy="206" rx="32" ry="14" transform="rotate(-20 350 206)" fill="#22d3ee"/>`;
       return f;
     };
+    const BR_ARC = 'M360,214 C396,200 392,148 352,148 C300,148 236,170 184,198';
+    const brodArc = `<path d="${BR_ARC}" fill="none" stroke="#f8fafc" stroke-width="6" stroke-linecap="round" opacity=".75"/><path d="${BR_ARC}" fill="none" stroke="#6d28d9" stroke-width="3.2" stroke-dasharray="8 5" stroke-linecap="round"/>`;
     const brodNums = `${txt(206, 96, '6')}${txt(258, 120, '4')}${txt(300, 132, '3,1,2')}${txt(375, 88, '5,7')}${txt(430, 160, '18,19')}${txt(478, 200, '17')}${txt(166, 211, '44,45')}${txt(272, 211, '41,42')}${txt(352, 211, '22')}${txt(150, 78, '9')}${txt(92, 134, '10')}${txt(98, 228, '11')}${txt(127, 233, '12')}`;
     VIS_DIAGRAMS.n_brodmann = {
       topic: 'brain', vb: [520, 370],
       title: { he: 'חלוקה תפקודית לפי Brodmann (מספרי האזורים)', ar: 'التقسيم الوظيفي حسب برودمان (أرقام المناطق)' },
-      svg: brLateral(brod(), brodNums),
+      svg: brLateral(brod() + brodArc, brodNums),
       parts: {
         a4: VP('Area 4 – Primary motor cortex (Precentral gyrus)', 'אזור 4 – קורטקס מוטורי ראשוני', 'المنطقة 4 – القشرة الحركية الأولية', [258, 112], { kind: 'barea', from: [200, 20], hl: `<g clip-path="url(#brc__U)"><path d="${BA.a4}" class="vhl"/></g>`,
           dhe: 'אזור 4 – Precentral gyrus / Primary motor cortex: אינפורמציה יוצאת – מוטורית (Motor area).', dar: 'المنطقة 4 – التلفيف أمام المركزي / القشرة الحركية الأولية: معلومات خارجة – حركية.' }),
@@ -8952,6 +8954,8 @@
           dhe: 'Hechels (Heschl’s) convolutions / Primary auditory cortex – אזורים 41,42, באונה הטמפורלית.', dar: 'Heschl’s convolutions / القشرة السمعية الأولية – المنطقتان 41,42 في الفص الصدغي.' }),
         a22: VP('Area 22 – Wernicke’s speech area (sensory / receptive)', 'אזור 22 – אזור הדיבור של ורניקה', 'المنطقة 22 – منطقة فيرنيكه للكلام', [352, 206], { kind: 'barea', from: [400, 345], hl: '<g clip-path="url(#brc__U)"><ellipse cx="350" cy="206" rx="35" ry="17" transform="rotate(-20 350 206)" class="vhl"/></g>', prefer: ['a4445'],
           dhe: 'Wernicke speech area – Sensory / receptive speech area: אזור הבנת הדיבור, באונה הטמפורלית.', dar: 'Wernicke speech area – منطقة الكلام الحسية/الاستقبالية (فهم الكلام) في الفص الصدغي.' }),
+        arc: VP('Arcuate fasciculus (Long association fibers)', 'צרור סיבים אסוציאטיביים ארוך – Arcuate fasciculus (Long association fibers)', 'حزمة ألياف ترابط طويلة – Arcuate fasciculus (Long association fibers)', [392, 176], { kind: 'tract', nodist: true, from: [460, 300], hl: `<path d="${BR_ARC}" class="vhl-line"/>`, prefer: ['a22', 'a4445', 'a4142'],
+          dhe: 'Arcuate fasciculus – צרור של סיבים אסוציאטיביים ארוכים (Long association fibers) בחומר הלבן, שמחבר את אזור Wernicke (22) לאזור Broca (44,45) באותה המיספרה. הוא מתעקל סביב הקצה האחורי של ה־Lateral sulcus. פגיעה בו גורמת ל־Conduction aphasia: ההבנה והדיבור הספונטני כמעט שמורים, אבל אין יכולת לחזור על משפט ששומעים.', dar: 'Arcuate fasciculus – حزمة من ألياف الترابط الطويلة في المادة البيضاء تربط منطقة فيرنيكه (22) بمنطقة بروكا (44,45) في نفس نصف الكرة. إصابتها تسبب حبسة التوصيل: الفهم والكلام التلقائي محفوظان تقريباً، لكن تكرار الجملة غير ممكن.' }),
         a57: VP('Areas 5,7 – Somesthetic association cortex', 'אזורים 5,7 – Somesthetic association cortex', 'المنطقتان 5,7 – قشرة الترابط الحسي الجسدي', [375, 84], { kind: 'barea', from: [430, 20], hl: `<g clip-path="url(#brc__U)"><path d="${BA.a57}" class="vhl"/></g>`, prefer: ['a1819'],
           dhe: 'Somesthetic (Somasthetic) association cortex – אזורים 5,7: תרגום תחושות למשמעות.', dar: 'قشرة الترابط الحسي الجسدي – المنطقتان 5,7: ترجمة الأحاسيس إلى معنى.' }),
         a1819: VP('Areas 18,19 – Visual association cortex', 'אזורים 18,19 – Visual association cortex', 'المنطقتان 18,19 – قشرة الترابط البصري', [428, 156], { kind: 'barea', from: [500, 30], hl: `<g clip-path="url(#brc__U)"><path d="${BA.a1819}" class="vhl"/></g>`, prefer: ['a17'],
@@ -8992,10 +8996,13 @@
         <g fill="none" stroke="#ec4899" stroke-width="4" stroke-linecap="round"><path d="M78,128 Q100,165 122,122"/><path d="M90,230 Q118,262 142,222"/><path d="M96,180 C126,150 160,110 196,82"/></g>
         <path d="M150,118 C200,98 280,98 330,118" fill="none" stroke="#22c55e" stroke-width="9" stroke-linecap="round"/>
         <g fill="none" stroke="#a855f7" stroke-width="3.2" stroke-linecap="round"><path d="M372,64 L272,214 L246,330"/><path d="M400,110 L276,214 L250,330"/><path d="M415,170 L280,216 L254,330"/><path d="M330,44 L268,214 L242,330"/></g>
-        <ellipse cx="275" cy="212" rx="10" ry="22" fill="none" stroke="#7e22ce" stroke-width="2" stroke-dasharray="3 3"/>`,
+        <ellipse cx="275" cy="212" rx="10" ry="22" fill="none" stroke="#7e22ce" stroke-width="2" stroke-dasharray="3 3"/>
+        <ellipse cx="118" cy="196" rx="9" ry="7" fill="#be185d" stroke="#fdf2f8" stroke-width="1.5"/>`,
       parts: {
         assoc: VP('Association fibers', 'Association fibers (סיבים אסוציאטיביים)', 'الألياف الترابطية', [100, 152], { kind: 'fibersys', from: [20, 300], hl: '<path d="M96,180 C126,150 160,110 196,82" class="vhl-line"/>',
           dhe: 'Association fibers – מחברים אזורים קורטיקליים באותה המיספרה.', dar: 'Association fibers – تربط مناطق قشرية في نفس نصف الكرة.' }),
+        arc: VP('Arcuate fasciculus', 'Arcuate fasciculus (הצרור הקשתי)', 'الحزمة المقوسة', [118, 196], { kind: 'tract', nodist: true, from: [20, 330], hl: '<ellipse cx="118" cy="196" rx="13" ry="11" class="vhl"/>', prefer: ['assoc', 'proj', 'commis'],
+          dhe: 'Arcuate fasciculus – צרור Association fibers ארוך שמחבר את אזור Wernicke לאזור Broca באותה המיספרה. בחתך קורונלי רואים אותו כחתך עגול בחומר הלבן הלטרלי.', dar: 'Arcuate fasciculus – حزمة ألياف ترابط طويلة تربط منطقة فيرنيكه بمنطقة بروكا في نفس نصف الكرة.' }),
         commis: VP('Commissural fibers (Corpus callosum)', 'Commissural fibers (Corpus callosum)', 'الألياف الصوارية (الجسم الثفني)', [240, 103], { kind: 'fibersys', from: [180, 8], hl: '<path d="M150,118 C200,98 280,98 330,118" class="vhl-line"/>',
           dhe: 'Commissural fibers – מחברים בין שתי ההמיספרות (Corpus callosum).', dar: 'Commissural fibers – تربط بين نصفي الكرة (الجسم الثفني).' }),
         proj: VP('Projection fibers', 'Projection fibers (סיבי הקרנה)', 'الألياف الإسقاطية', [386, 88], { kind: 'fibersys', from: [460, 20], hl: '<path d="M372,64 L272,214 L246,330" class="vhl-line"/>',
@@ -16271,13 +16278,14 @@
       // --- association fibres (within one hemisphere): long bundles + short U-fibres under the cortex
       const ASSOC = both([
         [[[28, -150, 1586], [37, -126, 1600], [41, -96, 1604], [40, -66, 1599], [35, -40, 1586], [28, -20, 1568]], 1.6],   // superior longitudinal
-        [[[40, -132, 1586], [46, -102, 1591], [48, -72, 1586], [51, -56, 1571], [53, -70, 1556], [51, -96, 1548]], 1.5],   // arcuate
         [[[8, -152, 1566], [10, -126, 1585], [10, -96, 1593], [10, -66, 1589], [11, -46, 1576], [13, -40, 1557], [18, -60, 1541], [22, -86, 1536]], 1.4],   // cingulum
         [[[24, -150, 1556], [31, -127, 1551], [36, -113, 1546], [39, -108, 1536], [41, -116, 1528]], 1.4],   // uncinate
         [[[28, -22, 1550], [35, -46, 1545], [41, -76, 1540], [44, -101, 1538]], 1.4],   // inferior longitudinal
         ...[[-100, 1600], [-80, 1604], [-60, 1595], [-126, 1589], [-48, 1572], [-86, 1563], [-112, 1572], [-36, 1590]].map(([y, z]) =>
           [[[51, y - 7, z], [46, y - 4, z - 2], [45, y, z - 3], [46, y + 4, z - 2], [51, y + 7, z]], 0.8])   // U-fibres
       ]);
+      // the arcuate fasciculus on its own (Broca ← → Wernicke), so it can be picked and asked
+      const ARC = both([[[[40, -132, 1586], [46, -102, 1591], [48, -72, 1586], [51, -56, 1571], [53, -70, 1556], [51, -96, 1548]], 1.7]]);
       // --- commissural fibres: corpus callosum (L ↔ R) and the anterior commissure
       const zcc = (y) => { const T = [[-145, 1556], [-132, 1566], [-112, 1576], [-95, 1580], [-75, 1579], [-56, 1573], [-44, 1563]]; for (let i = 0; i < T.length - 1; i++) if (y <= T[i + 1][0]) { const t = (y - T[i][0]) / (T[i + 1][0] - T[i][0]); return T[i][1] + t * (T[i + 1][1] - T[i][1]); } return T[T.length - 1][1]; };
       const COMMIS = [-138, -124, -110, -96, -82, -68, -54].map((y, i, a) => {
@@ -16292,7 +16300,7 @@
         return [pts, 1.1];
       }));
       window.FIB_PACK = { meta: {}, build() {
-        V3.geo.f_assoc = tubes(ASSOC); V3.geo.f_commis = tubes(COMMIS); V3.geo.f_proj = tubes(PROJ);
+        V3.geo.f_assoc = tubes(ASSOC); V3.geo.f_arc = tubes(ARC); V3.geo.f_commis = tubes(COMMIS); V3.geo.f_proj = tubes(PROJ);
         return Promise.resolve();
       } };
 
@@ -16300,9 +16308,9 @@
       const LAT = ['sfg', 'mfg', 'ifg', 'prec', 'postc', 'smg', 'ang', 'spl', 'stga', 'stgp', 'mtg', 'itg', 'fus', 'occ', 'ins', 'cing', 'phg'];
       D.d3 = {
         pack: 'brain', packs: ['fib'], pickR: 9, ghostOp: 0.07,
-        meshes: ['f_assoc', 'f_commis', 'f_proj', 'n_cc', 'n_icL', 'n_icR', 'n_thalL', 'n_thalR', 'n_caudL', 'n_caudR', 'n_mid', 'n_pons', 'n_med'],
+        meshes: ['f_assoc', 'f_arc', 'f_commis', 'f_proj', 'n_cc', 'n_icL', 'n_icR', 'n_thalL', 'n_thalR', 'n_caudL', 'n_caudR', 'n_mid', 'n_pons', 'n_med'],
         ghosts: [...LAT.map(k => 'n_' + k + 'L'), ...LAT.map(k => 'n_' + k + 'R'), 'n_cbl'],
-        base: { f_assoc: [0.93, 0.36, 0.62], f_commis: [0.20, 0.78, 0.40], n_cc: [0.55, 0.85, 0.62], f_proj: [0.66, 0.40, 0.95], n_icL: [0.80, 0.70, 0.95], n_icR: [0.80, 0.70, 0.95],
+        base: { f_assoc: [0.93, 0.36, 0.62], f_arc: [0.75, 0.10, 0.40], f_commis: [0.20, 0.78, 0.40], n_cc: [0.55, 0.85, 0.62], f_proj: [0.66, 0.40, 0.95], n_icL: [0.80, 0.70, 0.95], n_icR: [0.80, 0.70, 0.95],
           n_thalL: [0.78, 0.76, 0.80], n_thalR: [0.78, 0.76, 0.80], n_caudL: [0.80, 0.76, 0.72], n_caudR: [0.80, 0.76, 0.72], n_mid: [0.82, 0.80, 0.80], n_pons: [0.82, 0.80, 0.80], n_med: [0.82, 0.80, 0.80] },
         baseAll: [0.85, 0.80, 0.78],
         view: 'anteroLat', views: ['anteroLat', 'anterior', 'lateralL', 'superior', 'posterior'],
@@ -16310,7 +16318,8 @@
       };
       const W = (m, at, x) => Object.assign({ whole: true, m }, at ? { at } : {}, x || {});
       const P3 = {
-        assoc: W(['f_assoc'], [41, -96, 1605.5]),
+        assoc: W(['f_assoc', 'f_arc'], [41, -96, 1605.5]),
+        arc: W(['f_arc'], [46, -102, 1591]),
         commis: W(['f_commis', 'n_cc'], [-31, -96, 1595]),
         proj: W(['f_proj'], [28, -80, 1615]),
         capsule: W(['n_icL', 'n_icR'], [24, -108, 1566], { see: ['f_proj'] })
@@ -17291,7 +17300,7 @@
     // per trivia topic: physiology phys_166–225, anatomy anat_191–282 (tissues = intro, at most 2 per game), neuroanatomy neuro_81–163 (interactive modes unchanged)
     (function () {
       // the questions built from the last 4 decks of each topic
-      const RANGES = { phys: [166, 240], anat: [191, 369], neuro: [81, 175] };
+      const RANGES = { phys: [166, 240], anat: [191, 369], neuro: [81, 178] };
       const isRecent = (q) => {
         const m = String(q && q.id || '').match(/^(phys|anat|neuro)_(\d+)$/);
         if (!m) return false;
@@ -20444,6 +20453,30 @@
           exp: 'للنوى القاعدية وظيفة حركية: تضبط الحركة في الاتجاهين. لذلك قد تسبّب إصابتها Hypokinesis – نقص الحركة (Akinesis، Bradykinesis؛ مثل مرض باركنسون) – أو Hyperkinesis – زيادة الحركة (Chorea، Athetosis).' } });
       Object.assign(DX_NOTES, { neuro_175: { 'ירידה בתנועה בלבד, כמו ב־Parkinson – אף פעם לא לעודף תנועה': 'פגיעה יכולה לגרום גם לעודף תנועה – Chorea ו־Athetosis.', 'עודף תנועה בלבד, כמו ב־Chorea – אף פעם לא לירידה בתנועה': 'פגיעה יכולה לגרום גם לירידה בתנועה – כמו ב־Parkinson’s disease.', 'אובדן תחושה בגפיים, בלי שום שינוי בתנועה המוטורית': 'לחמשת הגרעינים הבזאליים תפקיד מוטורי, ולא תחושתי.' } });
     })();
+    // v4.28: the Arcuate fasciculus (Wernicke 22 ↔ Broca 44,45) – neuroanatomy trivia
+    (function () {
+      const Q = (id, emoji, he, ar) => QUESTIONS_DATA.neuroanatomy.push({ id, emoji, he, ar });
+      Q('neuro_176', '🔗',
+        { q: 'איזה מבנה מחבר בין אזור 22 לאזור 45 באותה המיספרה?', options: ['Arcuate fasciculus', 'Corpus callosum', 'Internal capsule', 'Anterior commissure'], correct: 0,
+          exp: 'ה־Arcuate fasciculus הוא צרור של סיבים אסוציאטיביים ארוכים בחומר הלבן. הוא יוצא מאזור Wernicke (22) באונה הטמפורלית, מתעקל סביב הקצה האחורי של ה־Lateral sulcus, ומגיע לאזור Broca (44,45) באונה הפרונטלית – באותה המיספרה.' },
+        { q: 'أي بنية تربط بين المنطقة 22 والمنطقة 45 في نفس نصف الكرة؟', options: ['Arcuate fasciculus', 'Corpus callosum', 'Internal capsule', 'Anterior commissure'], correct: 0,
+          exp: 'الـ Arcuate fasciculus حزمة من ألياف الترابط الطويلة في المادة البيضاء. تخرج من منطقة فيرنيكه (22) في الفص الصدغي، تلتف حول الطرف الخلفي للـ Lateral sulcus، وتصل إلى منطقة بروكا (44,45) في الفص الجبهي – في نفس نصف الكرة.' });
+      Q('neuro_177', '🗣️',
+        { q: 'מטופל מבין את מה שאומרים לו ומדבר בשטף, אבל לא מצליח לחזור על משפט ששמע. איפה ככל הנראה הפגיעה?', options: ['Arcuate fasciculus', 'Broca’s area', 'Wernicke’s area', 'Primary auditory cortex'], correct: 0,
+          exp: 'זו Conduction aphasia (אפזיית הולכה). אזור Wernicke (ההבנה) ואזור Broca (הפקת הדיבור) תקינים, אבל הקשר ביניהם – ה־Arcuate fasciculus – נקטע. לכן המילים ששומעים לא מגיעות לאזור שמפיק אותן, והחזרה על משפט נפגעת.' },
+        { q: 'مريض يفهم ما يُقال له ويتكلم بطلاقة، لكنه لا يستطيع تكرار جملة سمعها. أين الإصابة على الأرجح؟', options: ['Arcuate fasciculus', 'Broca’s area', 'Wernicke’s area', 'Primary auditory cortex'], correct: 0,
+          exp: 'هذه Conduction aphasia (حبسة التوصيل). منطقة فيرنيكه (الفهم) ومنطقة بروكا (إنتاج الكلام) سليمتان، لكن الرابط بينهما – الـ Arcuate fasciculus – مقطوع، فلا تصل الكلمات المسموعة إلى منطقة إنتاج الكلام ويتضرر التكرار.' });
+      Q('neuro_178', '🧵',
+        { q: 'לאיזו מערכת בחומר הלבן שייך ה־Arcuate fasciculus?', options: ['Association fibers', 'Commissural fibers', 'Projection fibers', 'Corticospinal fibers'], correct: 0,
+          exp: 'ה־Arcuate fasciculus מחבר בין שני אזורים קורטיקליים (Wernicke ו־Broca) באותה המיספרה – ולכן הוא חלק מה־Association fibers. Commissural fibers עוברים בין ההמיספרות, ו־Projection fibers מחברים את הקורטקס לאזורים תת־קורטיקליים.' },
+        { q: 'إلى أي جهاز في المادة البيضاء تنتمي الـ Arcuate fasciculus؟', options: ['Association fibers', 'Commissural fibers', 'Projection fibers', 'Corticospinal fibers'], correct: 0,
+          exp: 'تربط الـ Arcuate fasciculus بين منطقتين قشريتين (فيرنيكه وبروكا) في نفس نصف الكرة – لذلك هي من الـ Association fibers. الألياف الصوارية تعبر بين نصفي الكرة، والألياف الإسقاطية تربط القشرة بمناطق تحت قشرية.' });
+      Object.assign(DX_NOTES, {
+        neuro_176: { 'Corpus callosum': 'ה־Corpus callosum מחבר בין שתי ההמיספרות, לא בין שני אזורים באותה המיספרה.', 'Internal capsule': 'ב־Internal capsule עוברים Projection fibers בין הקורטקס לאזורים תת־קורטיקליים.', 'Anterior commissure': 'ה־Anterior commissure מחבר בין שתי ההמיספרות.' },
+        neuro_177: { 'Broca’s area': 'פגיעה ב־Broca פוגעת בדיבור הספונטני – הדיבור לא שוטף.', 'Wernicke’s area': 'פגיעה ב־Wernicke פוגעת בהבנה – והמטופל הזה מבין.', 'Primary auditory cortex': 'פגיעה כאן פוגעת בשמיעה עצמה, ואז גם ההבנה נפגעת.' },
+        neuro_178: { 'Commissural fibers': 'Commissural fibers עוברים בין שתי ההמיספרות.', 'Projection fibers': 'Projection fibers מחברים את הקורטקס לאזורים תת־קורטיקליים.', 'Corticospinal fibers': 'אלה Projection fibers שיורדים מהקורטקס לחוט השדרה.' }
+      });
+    })();
     // ============================================================================
     // v4.25: ANATOMY MINI-GAMES (משחקוני אנטומיה) – a fourth hub next to trivia / interactive / exam prep
     //   1. זיכרון שריר: 16 face-down cards = 8 muscles + their Origin / Insertion / nerve (the player picks which)
@@ -21361,7 +21394,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1796047932';
+      const BUILD = '1796052225';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
