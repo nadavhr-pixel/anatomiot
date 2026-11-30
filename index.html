@@ -20850,7 +20850,7 @@
       // Anterior divisions and everything they build are green, posterior ones purple. Practice only – never in the class table.
       const PX = (() => {
         const RY = { C5: 100, C6: 170, C7: 270, C8: 370, T1: 440 }, TY = { S: 135, M: 270, I: 405 }, CY = { L: 135, P: 270, M: 450 };
-        const TE = { mc: 60, med: 175, ax: 235, rad: 300, uln: 500 };
+        const TE = { mc: 55, med: 140, ax: 220, rad: 270, uln: 500 };   // as in the scheme: Radial = the straight continuation of the posterior cord, Axillary branches off it upward
         const A = '#22c55e', P = '#a855f7', NEU = '#38bdf8', GREY = '#64748b';
         const slots = [], H = {}, edges = [];
         const S = (id, st, x, y, w, h, ans, x2) => slots.push(Object.assign({ id, st, x, y, w, h, ans }, x2 || {}));
@@ -20878,18 +20878,19 @@
         // side branches: [id, name, origin x, origin y, slot centre x, slot centre y, path override]
         const BR = [
           ['ds', 'Dorsal scapular n.', 130, RY.C5, 130, 40],
+          ['phr', 'Contribution to phrenic n.', 106, RY.C5, 100, 135],
           ['lt', 'Long thoracic n.', 175, RY.C5, 175, 575, `M175,${RY.C5} L175,560`],
           ['ss', 'Suprascapular n.', 385, TY.S, 385, 40],
           ['sub', 'Nerve to subclavius', 330, TY.S, 330, 200],
           ['lp', 'Lateral pectoral n.', 735, CY.L, 735, 60],
-          ['us', 'Upper subscapular n.', 625, CY.P, 600, 320],
-          ['td', 'Thoracodorsal n.', 680, CY.P, 680, 364],
-          ['ls', 'Lower subscapular n.', 730, CY.P, 772, 320],
+          ['us', 'Upper subscapular n.', 625, CY.P, 612, 320, null, 104],
+          ['td', 'Thoracodorsal n.', 684, CY.P, 684, 368, null, 116],
+          ['ls', 'Lower subscapular n.', 735, CY.P, 755, 320, null, 96],
           ['mp', 'Medial pectoral n.', 620, CY.M, 592, 502],
           ['mca', 'Medial cutaneous n. of arm', 672, CY.M, 664, 572],
           ['mcf', 'Medial cutaneous n. of forearm', 724, CY.M, 762, 522]
         ];
-        BR.forEach(([id, nm, ox, oy, cx, cy, path]) => S('b' + id, 6, cx - 66, cy - 17, 132, 34, nm, { ox, oy, cx, cy, path }));
+        BR.forEach(([id, nm, ox, oy, cx, cy, path, w]) => S('b' + id, 6, cx - (w || 132) / 2, cy - 17, w || 132, 34, nm, { ox, oy, cx, cy, path }));
         const BANK = {
           1: ['C5', 'C6', 'C7', 'C8', 'T1', 'C4', 'T2'],
           2: ['Superior', 'Middle', 'Inferior', 'Lateral'],
@@ -20947,7 +20948,8 @@
           PX.edges.filter(e => e.st === 4 && G.pedge.has(e.a + '>' + e.b)).forEach(e => { o += ln(...H[e.a], ...H[e.b], Plex.divCol(e.a.slice(2))); });
           // cords
           Object.entries(PX.CY).forEach(([k, y]) => { o += ln(590, y, 745, y, Plex.cordCol(k)); });
-          PX.edges.filter(e => e.st === 5 && G.pedge.has(e.a + '>' + e.b)).forEach(e => { o += ln(...H[e.a], ...H[e.b], e.a.endsWith('P') ? PX.P : PX.A); });
+          PX.edges.filter(e => e.st === 5 && G.pedge.has(e.a + '>' + e.b)).forEach(e => { const c = e.a.endsWith('P') ? PX.P : PX.A;
+            o += e.a === 'coM' && e.b === 'eimed' ? `<polyline points="${H[e.a].join(',')} 800,390 ${H[e.b].join(',')}" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>` : ln(...H[e.a], ...H[e.b], c); });
           // side branches (stage 6)
           if (st >= 6) PX.slots.filter(s => s.st === 6).forEach(s => {
             o += s.path ? `<path d="${s.path}" fill="none" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>` + ['C5', 'C6', 'C7'].map(r => `<circle cx="175" cy="${PX.RY[r]}" r="4" fill="#cbd5e1"/>`).join('')
@@ -21624,7 +21626,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1796066468';
+      const BUILD = '1796070550';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
