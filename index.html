@@ -20426,7 +20426,7 @@
     // ============================================================================
     // v4.25: ANATOMY MINI-GAMES (משחקוני אנטומיה) – a fourth hub next to trivia / interactive / exam prep
     //   1. זיכרון שריר: 16 face-down cards = 8 muscles + their Origin / Insertion / nerve (the player picks which)
-    //   2. השלם את השריר: three chains muscle → Origin → Insertion → nerve, one link missing in each; drag from the bank
+    //   2. השלם את השריר: three chains muscle → Origin → Insertion → nerve, only one link shown in each, three to fill; drag from the bank
     //   data: the shoulder-girdle & arm table (SHM_TABLE, 29 muscles and muscle parts) – new muscles join automatically
     //   score: every right match / drop counts as a right anatomy answer for the class table, a knowing mistake as a wrong one
     // ============================================================================
@@ -20555,6 +20555,12 @@
       const COLS = ['m', 'o', 'i', 'n'];
       const COLN = { m: ['שריר', 'عضلة'], o: ['Origin', 'Origin'], i: ['Insertion', 'Insertion'], n: ['עצבוב', 'التعصيب'] };
       const val = (m, c) => c === 'm' ? m.en : m[c];
+      // a muscle fits a row if it agrees with everything the row already shows (the given link + links filled so far)
+      const fits = (m, r, extra) => {
+        if (val(m, r.shown) !== val(r.m, r.shown)) return false;
+        for (const c of COLS) { const f = (extra && extra.c === c) ? extra : r.filled[c]; if (f && val(m, c) !== f.v) return false; }
+        return true;
+      };
       const Chain = {
         start() {
           Object.assign(G, { stage: 0, right: 0, wrong: 0, t0: Date.now(), view: 'play', used: new Set() });
@@ -20565,14 +20571,41 @@
           const pool = shuffle(muscles().filter(m => !G.used.has(m.k)));
           const rows = pool.slice(0, 3); rows.forEach(m => G.used.add(m.k));
           if (G.used.size > muscles().length - 3) G.used = new Set();
-          const miss = shuffle(COLS.slice()).slice(0, 3);       // each chain misses a different link (sometimes the muscle itself)
-          G.rows = rows.map((m, r) => ({ m, miss: miss[r], filled: null }));
-          // bank: the three answers + three distractors of the same kinds, never equal to an answer
-          const answers = G.rows.map(r => ({ c: r.miss, v: val(r.m, r.miss), en: r.m.en, he: r.m.he }));
+          const shown = shuffle(COLS.slice()).slice(0, 3);      // each chain shows ONE link (a different kind in every chain); the other three are missing
+          G.rows = rows.map((m, r) => ({ m, shown: shown[r], filled: {} }));
+          // bank: every piece the three chains need + one distractor of each kind, never equal to a needed piece
+          const answers = [];
+          G.rows.forEach(r => COLS.forEach(c => { if (c !== r.shown) answers.push({ c, v: val(r.m, c), en: r.m.en, he: r.m.he }); }));
           const taken = new Set(answers.map(a => a.c + '|' + a.v)), others = shuffle(muscles().filter(m => !rows.includes(m))), extra = [];
-          for (const a of answers) { const o = others.find(m => !taken.has(a.c + '|' + val(m, a.c))); if (o) { taken.add(a.c + '|' + val(o, a.c)); extra.push({ c: a.c, v: val(o, a.c), en: o.en, he: o.he }); } }
+          for (const c of COLS) { const o = others.find(m => !taken.has(c + '|' + val(m, c))); if (o) { taken.add(c + '|' + val(o, c)); extra.push({ c, v: val(o, c), en: o.en, he: o.he }); } }
           G.bank = shuffle(answers.concat(extra).map((x, i) => Object.assign(x, { id: i, used: false })));
           G.sel = null; G.lock = false; render();
+        },
+        // can every empty slot still be filled from the unused chips?
+        solvable() {
+          const slots = []; G.rows.forEach((r, ri) => COLS.forEach(c => { if (c !== r.shown && !r.filled[c]) slots.push([ri, c]); }));
+          const free = G.bank.filter(b => !b.used), all = muscles(), usedTmp = new Set();
+          const go = (k) => {
+            if (k === slots.length) return true;
+            const [ri, c] = slots[k], r = G.rows[ri];
+            for (const b of free) {
+              if (usedTmp.has(b.id) || b.c !== c || !all.some(m => fits(m, r, b) && val(m, c) === b.v)) continue;
+              usedTmp.add(b.id); r.filled[c] = b; const ok = go(k + 1); delete r.filled[c]; usedTmp.delete(b.id);
+              if (ok) return true;
+            }
+            return false;
+          };
+          return go(0);
+        },
+        // after an unexpected (but correct) placement, make sure the pieces each chain now needs are in the bank
+        repair() {
+          if (Chain.solvable()) return;
+          const all = muscles();
+          G.rows.forEach(r => {
+            const m = all.find(x => fits(x, r)); if (!m) return;
+            COLS.forEach(c => { if (c === r.shown || r.filled[c]) return;
+              if (!G.bank.some(b => !b.used && b.c === c && b.v === val(m, c))) G.bank.push({ c, v: val(m, c), en: m.en, he: m.he, id: G.bank.length, used: false }); });
+          });
         },
         chip(b) {
           const sub = b.c === 'm' ? `<span class="block text-[10px] text-slate-400 font-normal">${esc(b.he)}</span>` : '';
@@ -20580,30 +20613,33 @@
         },
         cell(r, ri, c) {
           const lab = `<div class="text-[10px] font-bold ${c === 'm' ? 'text-fuchsia-300' : 'text-cyan-300'} mb-1">${esc(ar() ? COLN[c][1] : COLN[c][0])}</div>`;
-          if (r.miss === c && !r.filled) return `<div class="gc-cell gc-slot" data-slot="${ri}">${lab}<div class="text-slate-500 text-xs">${esc(L('גררו לכאן', 'اسحبوا إلى هنا'))}</div></div>`;
-          const v = c === 'm' ? `<div class="font-extrabold text-white text-sm" dir="ltr">${esc(r.m.en)}</div><div class="text-[11px] text-slate-400">${esc(r.m.he)}</div>` : `<div class="text-[13px] text-slate-100 leading-snug">${esc(val(r.m, c))}</div>`;
-          return `<div class="gc-cell${r.miss === c ? ' gc-filled' : ''}">${lab}${v}</div>`;
+          const f = r.filled[c];
+          if (c !== r.shown && !f) return `<div class="gc-cell gc-slot" data-slot="${ri}" data-col="${c}">${lab}<div class="text-slate-500 text-xs">${esc(L('גררו לכאן', 'اسحبوا إلى هنا'))}</div></div>`;
+          const en = f ? f.v : val(r.m, c), he = f ? f.he : r.m.he;
+          const v = c === 'm' ? `<div class="font-extrabold text-white text-sm" dir="ltr">${esc(en)}</div>${f ? '' : `<div class="text-[11px] text-slate-400">${esc(he)}</div>`}` : `<div class="text-[13px] text-slate-100 leading-snug">${esc(en)}</div>`;
+          return `<div class="gc-cell${f ? ' gc-filled' : ' gc-given'}">${lab}${v}</div>`;
         },
         html() {
           if (G.view === 'end') { const n = G.right + G.wrong, p = n ? Math.round(G.right / n * 100) : 0;
             return head(L('השלם את השריר', 'أكمل العضلة'), '🧩') + `<div class="glass-card rounded-3xl p-5 text-center"><div class="text-4xl">🏆</div><h3 class="text-xl font-extrabold text-white mt-2">${esc(L('כל חמשת השלבים הושלמו!', 'اكتملت المراحل الخمس!'))}</h3>
               <div class="flex justify-center gap-3 mt-3 flex-wrap text-sm"><span class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-200">⏱️ ${fmtT(G.time)}</span><span class="px-3 py-1.5 rounded-xl bg-emerald-900/50 text-emerald-300">✅ ${G.right}</span><span class="px-3 py-1.5 rounded-xl bg-rose-900/40 text-rose-300">❌ ${G.wrong}</span><span class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-200">🎯 ${p}%</span></div>
               <div class="flex justify-center gap-2 mt-4 flex-wrap"><button type="button" data-g="again" class="px-5 py-2.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-extrabold">${esc(L('🔁 משחק חדש', '🔁 لعبة جديدة'))}</button><button type="button" data-g="exit" class="px-5 py-2.5 rounded-xl border border-slate-600 text-slate-200 font-bold">${esc(L('חזרה ללובי', 'العودة إلى الردهة'))}</button></div></div>`; }
-          return head(L('השלם את השריר', 'أكمل العضلة'), '🧩', esc(L('שריר ← Origin ← Insertion ← עצבוב. בכל שרשרת חסרה חוליה אחת – גררו אותה מהבנק (או הקישו על הרכיב ואז על המשבצת).', 'عضلة ← Origin ← Insertion ← تعصيب. في كل سلسلة حلقة ناقصة – اسحبوها من البنك (أو انقروا على العنصر ثم على الخانة).'))) +
+          return head(L('השלם את השריר', 'أكمل العضلة'), '🧩', esc(L('שריר ← Origin ← Insertion ← עצבוב. בכל שרשרת מופיעה חוליה אחת בלבד – השלימו את שלוש החסרות מהבנק (גררו, או הקישו על הרכיב ואז על המשבצת). כל רכיב שמתאים לשרשרת מתקבל.', 'عضلة ← Origin ← Insertion ← تعصيب. في كل سلسلة حلقة واحدة فقط – أكملوا الثلاث الناقصة من البنك (اسحبوا، أو انقروا على العنصر ثم على الخانة). كل عنصر يلائم السلسلة مقبول.'))) +
             `<div class="flex gap-2 justify-center items-center text-sm flex-wrap"><span class="px-3 py-1.5 rounded-xl bg-fuchsia-900/50 text-fuchsia-200 font-bold">${esc(L('שלב', 'مرحلة'))} ${G.stage + 1}/5</span>
               <span class="flex gap-1">${[0, 1, 2, 3, 4].map(k => `<span class="w-2.5 h-2.5 rounded-full ${k < G.stage ? 'bg-emerald-400' : k === G.stage ? 'bg-fuchsia-400' : 'bg-slate-700'}"></span>`).join('')}</span>
               <span class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-200">⏱️ <span id="gcTime">0:00</span></span><span class="px-3 py-1.5 rounded-xl bg-slate-800 text-emerald-300">✅ ${G.right}</span><span class="px-3 py-1.5 rounded-xl bg-slate-800 text-rose-300">❌ ${G.wrong}</span></div>
             <div class="space-y-3">${G.rows.map((r, ri) => `<div class="glass-card rounded-2xl p-3 gc-row" data-row="${ri}"><div class="gc-chain">${COLS.map((c, k) => (k ? '<span class="gc-arrow">←</span>' : '') + Chain.cell(r, ri, c)).join('')}</div></div>`).join('')}</div>
             <div class="glass-card rounded-2xl p-3"><div class="text-xs font-bold text-slate-300 mb-2">🧰 ${esc(L('בנק הרכיבים', 'بنك العناصر'))}</div><div class="flex flex-wrap gap-2" id="gcBank">${G.bank.map(Chain.chip).join('')}</div></div>`;
         },
-        drop(chipId, ri) {
-          const b = G.bank.find(x => x.id === chipId), r = G.rows[ri]; if (!b || b.used || !r || r.filled || G.lock) return;
-          if (b.c === r.miss && b.v === val(r.m, r.miss)) {
-            b.used = true; r.filled = b; G.right++; record(true); G.sel = null;
-            if (G.rows.every(x => x.filled)) {
+        drop(chipId, ri, c) {
+          const b = G.bank.find(x => x.id === chipId), r = G.rows[ri]; if (!b || b.used || !r || !c || r.filled[c] || G.lock) return;
+          // right = the piece is of this kind and some muscle agrees with the whole chain so far (a shared nerve / origin may go to another chain)
+          if (b.c === c && muscles().some(m => fits(m, r, b) && val(m, c) === b.v)) {
+            b.used = true; r.filled[c] = b; G.right++; record(true); G.sel = null;
+            if (G.rows.every(x => COLS.every(k => k === x.shown || x.filled[k]))) {
               G.lock = true; render();
               setTimeout(() => { G.stage++; if (G.stage >= 5) { clearInterval(G.tick); G.time = Date.now() - G.t0; G.view = 'end'; gameDone(); render(); } else Chain.stageNew(); }, 900);
-            } else render();
+            } else { Chain.repair(); render(); }
           } else {
             G.wrong++; record(false); G.sel = null; render();
             const row = screen().querySelector(`[data-row="${ri}"]`); if (row) { row.classList.add('gc-shake'); setTimeout(() => row.classList.remove('gc-shake'), 500); }
@@ -20626,13 +20662,13 @@
                 if (ghost) { ghost.remove(); ch.classList.remove('gc-dragging');
                   const sl = [...s.querySelectorAll('.gc-slot')].find(x => { const b = x.getBoundingClientRect(); return ev.clientX > b.left && ev.clientX < b.right && ev.clientY > b.top && ev.clientY < b.bottom; });
                   s.querySelectorAll('.gc-over').forEach(x => x.classList.remove('gc-over'));
-                  if (sl) Chain.drop(id, +sl.getAttribute('data-slot'));
+                  if (sl) Chain.drop(id, +sl.getAttribute('data-slot'), sl.getAttribute('data-col'));
                   setTimeout(() => { Chain.moved = false; }, 0); }
               };
               window.addEventListener('pointermove', mv, { passive: false }); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
             });
           });
-          s.querySelectorAll('.gc-slot').forEach(sl => sl.addEventListener('click', () => { if (G.sel != null) Chain.drop(G.sel, +sl.getAttribute('data-slot')); }));
+          s.querySelectorAll('.gc-slot').forEach(sl => sl.addEventListener('click', () => { if (G.sel != null) Chain.drop(G.sel, +sl.getAttribute('data-slot'), sl.getAttribute('data-col')); }));
         }
       };
 
@@ -20653,6 +20689,7 @@
         .gc-cell{border:1px solid #334155;background:#0f172a;border-radius:12px;padding:8px;min-width:0;min-height:64px}
         .gc-slot{border:2px dashed rgba(217,70,239,.55);background:rgba(76,29,149,.18);cursor:pointer}
         .gc-slot.gc-over{background:rgba(217,70,239,.25);border-style:solid}
+        .gc-given{border-color:#a855f7;box-shadow:0 0 0 1px #a855f755 inset}
         .gc-filled{border-color:#34d399;background:#052e2b;animation:gcPop .35s}
         .gc-chip{border:1px solid #475569;background:#1e293b;color:#e2e8f0;border-radius:12px;padding:6px 10px;font-size:12.5px;text-align:start;max-width:100%;touch-action:none;cursor:grab}
         .gc-chip .gc-kind{display:block;font-size:10px;font-weight:800;color:#67e8f9}
@@ -21192,7 +21229,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1796030971';
+      const BUILD = '1796031122';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
