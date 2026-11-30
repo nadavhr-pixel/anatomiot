@@ -21192,7 +21192,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1796030315';
+      const BUILD = '1796030971';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
@@ -25425,11 +25425,36 @@
             LB.pid = fb.uid; LBG.uid = fb.uid; LBG.user = fb.user;
             try { const hp = await lbWithTimeout(LB.db.doc('hprobe/x').get(), 9000); LB.hidden = !!(hp && hp.exists); } catch (e) { LB.hidden = false; }
             if (LB.hidden) document.documentElement.classList.add('lb-hid');
-            try {
-              const snap = await lbWithTimeout(LB.db.doc((LB.hidden ? 'hidden_players/' : 'players/') + LB.pid).get(), 9000);
-              if (snap && snap.exists) { LB.me = lbNorm(snap.data(), LB.pid); LB.me.g = true; }
-            } catch (e) { console.warn('player read failed', e); }
-            if (!LB.me) {
+            let readOk = false;
+            for (const ms of [9000, 15000, 25000]) {
+              try {
+                const snap = await lbWithTimeout(LB.db.doc((LB.hidden ? 'hidden_players/' : 'players/') + LB.pid).get(), ms);
+                readOk = true;
+                if (snap && snap.exists) { LB.me = lbNorm(snap.data(), LB.pid); LB.me.g = true; LB.base = lbPlain(LB.me); }
+                break;
+              } catch (e) { console.warn('player read failed', e); }
+            }
+            if (!readOk) {
+              // could not reach the cloud row: do not treat as a new account (that used to wipe the row); wait and retry
+              LB.readFailed = true; LB.readOnly = true;
+              const retry = async () => {
+                try {
+                  const snap = await lbWithTimeout(LB.db.doc((LB.hidden ? 'hidden_players/' : 'players/') + LB.pid).get(), 20000);
+                  LB.readFailed = false; LB.readOnly = false; if (LB.status === 'readonly') LB.status = 'live';
+                  if (snap && snap.exists) {
+                    const srv = lbNorm(snap.data(), LB.pid); srv.g = true; LB.base = lbPlain(srv);
+                    LB.me = LB.me ? lbMergeMax(LB.me, srv) : srv;
+                    if (srv.name) { GameState.playerName = srv.name; safeSetStorage('anatomy_trivia_player_name', srv.name); updatePlayerBadgeUI(); }
+                    lbSave();
+                  } else if (!LB.me) {
+                    const seed = lbBlank(''); seed.name = ''; seed.g = true; LB.seed = seed; LB.newAccount = true;
+                  }
+                  renderLeaderboardTables(); updateHudLiveRank();
+                } catch (e) { setTimeout(retry, 8000); }
+              };
+              setTimeout(retry, 3000);
+            }
+            if (!LB.me && readOk) {
               // first visit with this Google account: carry over this device's previous points once, then ask for the display name
               const seed = lbBlank('');
               const mine = safeGetStorage(LB_LOCAL_KEY, null);
@@ -25461,7 +25486,9 @@
         LB.plist = snap.docs.filter(d => d.exists).map(d => lbNorm(d.data(), d.id)).filter(p => p.name && (LB.backend !== 'firebase' || p.g === true));
         LB.list = LB.plist.concat(LB.hlist || []);
         const own = LB.list.find(p => p.id === LB.pid);
-        if (own && !LB.writing && !LB.pending) { LB.me = own; if (own.name && own.name !== GameState.playerName) { GameState.playerName = own.name; updatePlayerBadgeUI(); } }
+        if (own && !snap.metadata.fromCache) LB.base = lbPlain(own);
+        if (own && LB.readFailed && !LB.me) { LB.readFailed = false; LB.readOnly = false; LB.newAccount = false; }
+        if (own && !LB.writing && !LB.pending) { LB.me = LB.me ? lbMergeMax(own, LB.me) : own; if (own.name && own.name !== GameState.playerName) { GameState.playerName = own.name; updatePlayerBadgeUI(); } }
         renderLeaderboardTables(); updateHudLiveRank();
         const after = getPlayerRankInfo(getLeaderboardData(), GameState.playerName, 'total');
         if (LB.me && before.rank && after.rank > before.rank && after.totalPlayers === before.totalPlayers) {
@@ -25470,6 +25497,13 @@
       }, (err) => { clearTimeout(slow); LB.status = 'error'; LB.unsub = null; renderLeaderboardTables(); });
     }
 
+    // per-field maximum of two player rows (counters only ever grow)
+    function lbMergeMax(a, b) {
+      const out = Object.assign({}, b, a);
+      for (const k of Object.keys(b)) if (typeof b[k] === 'number' && typeof out[k] === 'number' && b[k] > out[k]) out[k] = b[k];
+      out.total = (out.anatomy || 0) + (out.physiology || 0) + (out.neuroanatomy || 0);
+      return out;
+    }
     function lbSave() {
       if (!LB.me) return;
       LB.me.total = LB.me.anatomy + LB.me.physiology + LB.me.neuroanatomy;
@@ -25485,12 +25519,20 @@
       LB.pending = false; LB.writing = true;
       try {
         LB.me.updated = new Date().toISOString();
+        if (LB.base && ((LB.me.answered || 0) < (LB.base.answered || 0) || (LB.me.total || 0) < (LB.base.total || 0))) LB.me = lbMergeMax(LB.me, LB.base);
         await LB.db.doc((LB.hidden ? 'hidden_players/' : 'players/') + LB.pid).set(lbPlain(LB.me));
+        LB.base = lbPlain(LB.me); LB.denyRetried = false;
         LB.retried = false;
         if (LB.status === 'error') LB.status = 'live';
       } catch (e) {
         const code = e && e.code;
-        if (code === 'invalid_argument' || code === 'not_granted' || code === 'revoked' || code === 'permission-denied') { LB.readOnly = true; LB.status = 'readonly'; renderLeaderboardTables(); }
+        if (code === 'permission-denied' && !LB.denyRetried) {
+          // usually: the cloud row is ahead of this device – adopt it and try again once
+          LB.denyRetried = true;
+          try { const s = await LB.db.doc((LB.hidden ? 'hidden_players/' : 'players/') + LB.pid).get(); if (s && s.exists) { const srv = lbNorm(s.data(), LB.pid); srv.g = true; LB.base = lbPlain(srv); LB.me = lbMergeMax(LB.me, srv); } } catch (e2) {}
+          LB.pending = true; clearTimeout(LB.timer); LB.timer = setTimeout(lbFlush, 1200);
+        }
+        else if (code === 'invalid_argument' || code === 'not_granted' || code === 'revoked' || code === 'permission-denied') { LB.readOnly = true; LB.status = 'readonly'; renderLeaderboardTables(); }
         else if (code === 'quota_exceeded' || code === 'resource-exhausted') { LB.status = 'full'; renderLeaderboardTables(); }
         else if (!LB.retried) { LB.retried = true; LB.pending = true; clearTimeout(LB.timer); LB.timer = setTimeout(lbFlush, 1500 + Math.random() * 1500); }
       } finally { LB.writing = false; }
@@ -25524,8 +25566,8 @@
       const clean = name.trim().slice(0, 28);
       GameState.playerName = clean;
       safeSetStorage('anatomy_trivia_player_name', clean);
-      if (!LB.me) LB.me = lbNorm(Object.assign(lbBlank(clean), lbLegacyPoints(clean) || {}), LB.pid);
-      else LB.me.name = clean;
+      if (!LB.me && !LB.readFailed) LB.me = lbNorm(Object.assign(lbBlank(clean), lbLegacyPoints(clean) || {}), LB.pid);
+      else if (LB.me) LB.me.name = clean;
       lbSave(); lbFlush();
       updatePlayerBadgeUI();
       renderLeaderboardTables();
@@ -25550,7 +25592,7 @@
       if (LB.me && LB.me.name && !LB.needLogin) list.push(Object.assign({}, LB.me, { id: LB.pid }));
       return list;
     }
-    function ensurePlayerInLeaderboard(name) { if (!LB.me && name && !LB.needLogin && !LB.newAccount) setLockedPlayerName(name); }
+    function ensurePlayerInLeaderboard(name) { if (!LB.me && name && !LB.needLogin && !LB.newAccount && !LB.readFailed) setLockedPlayerName(name); }
 
     // accuracy of a player in a table: 'total' = all answers, otherwise one topic
     function lbAnsOf(p, key) { return key === 'total' || !key ? (p.answered || 0) : (p['ans_' + key] || 0); }
