@@ -16329,6 +16329,155 @@
       Object.entries(P3).forEach(([k, s]) => { if (D.parts[k]) D.parts[k].p3 = s; });
       D.title = { he: 'Medullary center – 3 מערכות הסיבים של החומר הלבן (תלת־ממד)', ar: 'المركز اللبي – أنظمة الألياف الثلاثة (ثلاثي الأبعاد)' };
     })();
+    // v4.37: projection fibres – two new steps after "Medullary center" (deck "מבנים במוח", slides 26–27)
+    //   n_proj3d – the path in 3D: Corona radiata → Internal capsule (between Caudate and Thalamus) → Crus cerebri → Corticospinal tract (Pons, Pyramids, decussation)
+    //   n_projC  – a coronal section, drawn: Insula, Extreme capsule, Claustrum, External capsule, Putamen, Globus pallidus, Internal capsule, Caudate, Thalamus, ventricles, Corpus callosum, Subthalamus, Substantia nigra
+    // fibres are generated in BodyParts3D brain coordinates (x = patient's left +, y = posterior +, z = up), left hemisphere only
+    (function () {
+      try {
+        const F = window.FIB_PACK; if (!F) return;
+        const tubes = (list) => {   // same as in w_fib3d.js: [points, radius] → one geometry around its centre
+          const P = [], I = [], vec = (p) => new THREE.Vector3(p[0], p[1], p[2]);
+          list.forEach(([pts, r]) => {
+            const curve = new THREE.CatmullRomCurve3(pts.map(vec)), tg = new THREE.TubeGeometry(curve, Math.max(10, pts.length * 6), r, 6, false), off = P.length / 3;
+            const tp = tg.attributes.position.array; for (let i = 0; i < tp.length; i++) P.push(tp[i]);
+            const ti = tg.index.array; for (let i = 0; i < ti.length; i++) I.push(ti[i] + off);
+          });
+          let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+          for (let i = 0; i < P.length; i += 3) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], P[i + k]); hi[k] = Math.max(hi[k], P[i + k]); }
+          const c = lo.map((v, k) => (v + hi[k]) / 2), pos = new Float32Array(P.length);
+          for (let i = 0; i < P.length; i += 3) for (let k = 0; k < 3; k++) pos[i + k] = P[i + k] - c[k];
+          const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1));
+          g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere();
+          g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pos.length).fill(0.8), 3));
+          return { g, c };
+        };
+        // one fibre = cortex point → top of the internal capsule → bottom of it → (motor fibres) crus cerebri → pons → pyramid → decussation
+        const CR = [], IC = [], CRUS = [], CST = [];
+        let n = 0;
+        for (let y = -140; y <= -50; y += 7.5) {
+          for (let a = 0; a < 6; a++) {
+            const th = (12 + a * 12) * Math.PI / 180, r = 53 - Math.abs(y + 95) * 0.12;
+            const jit = ((n * 37) % 11 - 5) * 0.35; n++;
+            const p0 = [8 + r * Math.sin(th), y + jit, 1566 + r * Math.cos(th)];
+            const yi = -116 + (y + 140) / 90 * 34, xi = 16 + a * 1.2;
+            const top = [xi, yi, 1580], mid = [(p0[0] + xi) / 2 + 4, (p0[1] + yi) / 2, (p0[2] + 1580) / 2 + 6];
+            CR.push([[p0, mid, top], 0.5]);
+            const yb = -101 + (yi + 99) * 0.35, bot = [13 + a * 0.5, yb, 1556];
+            IC.push([[top, [xi - 2, (yi + yb) / 2, 1568], bot], 0.5]);
+            if (y >= -110 && y <= -60 && a % 2 === 0) {   // the motor fibres go on down the brainstem
+              const k = CRUS.length;
+              CRUS.push([[bot, [11 - k * 0.12, -101.5 + (k % 3) * 0.6, 1548], [9.5 - k * 0.1, -103 + (k % 3) * 0.5, 1539]], 0.6]);
+              CST.push([[[9.5 - k * 0.1, -103 + (k % 3) * 0.5, 1539], [8 - k * 0.1, -102 + (k % 4) * 1.2, 1531], [7 - k * 0.08, -101 + (k % 4) * 1.4, 1520],
+                [4.2, -93 + (k % 3) * 0.6, 1507], [3.6, -91 + (k % 3) * 0.6, 1494], [-2, -89 + (k % 3) * 0.6, 1486], [-4.5, -88 + (k % 3) * 0.6, 1478]], 0.6]);
+            }
+          }
+        }
+        const old = F.build.bind(F);
+        F.build = () => old().then(() => { V3.geo.f_crL = tubes(CR); V3.geo.f_icfL = tubes(IC); V3.geo.f_crusL = tubes(CRUS); V3.geo.f_cstL = tubes(CST); });
+        window.__PROJ_FIB = { CR: CR.length, IC: IC.length, CRUS: CRUS.length };
+
+        const LAT = ['sfg', 'mfg', 'ifg', 'prec', 'postc', 'smg', 'ang', 'spl', 'stga', 'stgp', 'mtg', 'itg', 'fus', 'occ', 'ins'];
+        const ASK = { he: 'מה המבנה המסומן?', ar: 'ما البنية المحددة؟' };
+        const W = (m, at, x) => Object.assign({ whole: true, m }, at ? { at } : {}, x || {});
+        const FALLBACK = `<rect x="0" y="0" width="400" height="300" rx="18" fill="#0f172a"/><text x="200" y="150" text-anchor="middle" fill="#94a3b8" font-size="15">תצוגת תלת־ממד</text>`;
+        const PP = (en, he, ar, kind, dhe, dar, p3) => VP(en, he, ar, [200, 150], { kind, dhe, dar, p3 });
+        VIS_DIAGRAMS.n_proj3d = { topic: 'brain', vb: [400, 300], ask: ASK, svg: FALLBACK, fig: ['p26', 'p27'],
+          title: { he: 'Projection fibers – המסלול מהקורטקס לגזע המוח (תלת־ממד)', ar: 'ألياف الإسقاط – المسار من القشرة إلى جذع الدماغ (ثلاثي الأبعاد)' },
+          parts: {
+            cr: PP('Corona radiata', 'Corona radiata (העטרה הקורנת)', 'الإكليل المشع (Corona radiata)', 'proj',
+              'Corona radiata – סיבי ההקרנה בצורת מניפה: הם יוצאים מהקורטקס (ומגיעים אליו) מכל האונות, ומתכנסים כלפי מטה אל ה־Internal capsule. הם מתחילים / מסתיימים סמוך לסיבי ה־U.',
+              'ألياف الإسقاط على شكل مروحة تخرج من القشرة في كل الفصوص وتتجمّع نحو الأسفل في المحفظة الداخلية.', W(['f_crL'], [44, -95, 1600])),
+            ic: PP('Internal capsule', 'Internal capsule (הקופסית הפנימית)', 'المحفظة الداخلية (Internal capsule)', 'proj',
+              'Internal capsule – המקום שבו כל סיבי ההקרנה מתכנסים לרצועה צרה של חומר לבן, בין ה־Striatum (Caudate, Putamen) לבין ה־Thalamus. מכאן הם ממשיכים לגזע המוח.',
+              'تتجمّع فيها كل ألياف الإسقاط في شريط ضيّق من المادة البيضاء بين المخطط والمهاد، ومنها تستمر إلى جذع الدماغ.', W(['f_icfL'], [17, -100, 1568])),
+            crus: PP('Crus cerebri', 'Crus cerebri (ה־Cerebral peduncle)', 'السويقة المخية (Crus cerebri)', 'proj',
+              'Crus cerebri – החלק הוונטרלי של ה־Cerebral peduncle ב־Midbrain. כאן עוברות המסילות המוטוריות היורדות (Corticospinal, ‏Corticobulbar) אחרי היציאה מה־Internal capsule.',
+              'الجزء البطني من السويقة المخية في الدماغ المتوسط، تمرّ فيه المسالك الحركية النازلة بعد خروجها من المحفظة الداخلية.', W(['f_crusL'], [10, -103, 1544])),
+            cst: PP('Corticospinal / Pyramidal tract', 'Corticospinal / Pyramidal tract (המסילה הפירמידלית)', 'السبيل القشري الشوكي / الهرمي', 'proj',
+              'Corticospinal (Pyramidal) tract – הסיבים המוטוריים ממשיכים דרך ה־Pons, יוצרים את ה־Pyramids ב־Medulla, ורובם חוצים לצד הנגדי ב־Decussation of pyramids בדרכם לחוט השדרה.',
+              'تستمر الألياف الحركية عبر الجسر، تكوّن الأهرام في النخاع المستطيل، ويعبر معظمها إلى الجهة المقابلة في تصالب الأهرام.', W(['f_cstL'], [5, -96, 1512])),
+            caud: PP('Caudate nucleus', 'Caudate nucleus (חלק מה־Striatum)', 'النواة المذنّبة (Caudate)', 'deep',
+              'Caudate nucleus – חלק מה־Striatum. הוא נמצא מדיאלית ל־Internal capsule, וכך הסיבים עוברים בינו לבין ה־Putamen (מסומן שקוף).',
+              'جزء من المخطط، يقع إنسياً للمحفظة الداخلية.', W(['n_caudL'], [12, -122, 1576])),
+            thal: PP('Thalamus', 'Thalamus (תלמוס)', 'المهاد (Thalamus)', 'deep',
+              'Thalamus – נמצא מדיאלית לחלק האחורי של ה־Internal capsule. חלק מסיבי ההקרנה מחברים בינו לבין הקורטקס.',
+              'يقع إنسياً للجزء الخلفي من المحفظة الداخلية؛ بعض ألياف الإسقاط تصل بينه وبين القشرة.', W(['n_thalL'], [8, -86, 1565]))
+          },
+          d3: { pack: 'brain', packs: ['fib'], pickR: 8, ghostOp: 0.07,
+            meshes: ['f_crL', 'f_icfL', 'f_crusL', 'f_cstL', 'n_caudL', 'n_thalL'],
+            ghosts: [...LAT.map(k => 'n_' + k + 'L'), 'n_putL', 'n_gpL', 'n_mid', 'n_pons', 'n_med', 'n_cbl'],
+            base: { f_crL: [0.72, 0.58, 0.98], f_icfL: [0.52, 0.38, 0.94], f_crusL: [0.36, 0.42, 0.92], f_cstL: [0.26, 0.56, 0.94], n_caudL: [0.80, 0.56, 0.64], n_thalL: [0.56, 0.66, 0.92] },
+            baseAll: [0.85, 0.80, 0.78], view: 'lateralL', views: ['lateralL', 'anterior', 'anteroLat', 'superior', 'posterior'],
+            target: [14, -96, 1556], half: 82, aspect: 1.15 } };
+      } catch (e) { console.warn('proj3d', e); }
+    })();
+    (function () {
+      try {
+        // ---- the coronal section (drawn half, mirrored): right half of the picture = the half with the numbers
+        const C = { wm: '#ece8f4', cortex: '#a8a29e', strio: '#c48a98', gp: '#e7b9c6', thal: '#93a5e6', fib: '#f8f7ff', fibS: '#8b5cf6', vent: '#0f172a', cl: '#8b8f99', stn: '#5eada0', sn: '#374151', cc: '#dbe4ff' };
+        const ICP = '312,122 332,120 340,175 338,212 346,252 328,258 318,214 322,178';
+        const half = `
+          <path d="M260,40 C330,30 420,50 455,110 C478,150 472,200 455,230 L436,238 C452,252 466,278 452,306 C438,332 395,342 360,324 C338,312 318,302 296,300 L260,300 Z" fill="${C.wm}" stroke="${C.cortex}" stroke-width="12" stroke-linejoin="round"/>
+          <path d="M462,234 Q442,236 431,227" fill="none" stroke="#475569" stroke-width="2.5" stroke-linecap="round"/>
+          <rect x="416" y="160" width="13" height="88" rx="5" fill="${C.cortex}"/>
+          <rect x="409" y="156" width="7" height="96" fill="${C.fib}" stroke="${C.fibS}" stroke-width="0.8"/>
+          <rect x="404" y="158" width="5" height="92" rx="2" fill="${C.cl}"/>
+          <rect x="396" y="156" width="8" height="96" fill="${C.fib}" stroke="${C.fibS}" stroke-width="0.8"/>
+          <polygon points="362,178 396,158 396,252 362,244" fill="${C.strio}" stroke="#7f5560" stroke-width="1"/>
+          <polygon points="340,214 362,178 362,244" fill="${C.gp}" stroke="#7f5560" stroke-width="1"/>
+          <line x1="352" y1="197" x2="352" y2="232" stroke="#7f5560" stroke-width="1" stroke-dasharray="3 2"/>
+          <polygon points="${ICP}" fill="${C.fib}" stroke="${C.fibS}" stroke-width="1"/>
+          ${[0, 1, 2, 3].map(i => `<path d="M${315 + i * 4.5},124 L${325 + i * 4},178 L${322 + i * 4},214 L${331 + i * 3.5},256" fill="none" stroke="${C.fibS}" stroke-width="1" opacity=".55"/>`).join('')}
+          <ellipse cx="300" cy="148" rx="13" ry="21" fill="${C.strio}" stroke="#7f5560" stroke-width="1"/>
+          <ellipse cx="281" cy="141" rx="8" ry="22" fill="${C.vent}" stroke="#38bdf8" stroke-width="1.2"/>
+          <ellipse cx="284" cy="206" rx="23" ry="31" fill="${C.thal}" stroke="#4f5fa8" stroke-width="1"/>
+          <ellipse cx="300" cy="256" rx="11" ry="5" transform="rotate(-20 300 256)" fill="${C.stn}"/>
+          <ellipse cx="288" cy="279" rx="16" ry="5" transform="rotate(-28 288 279)" fill="${C.sn}"/>`;
+        const svg = `<rect x="0" y="0" width="520" height="380" rx="18" fill="#0b1222"/>
+          <rect x="236" y="262" width="48" height="74" rx="18" fill="${C.wm}" stroke="${C.cortex}" stroke-width="3"/>
+          <g>${half}</g><g transform="translate(520,0) scale(-1,1)">${half}</g>
+          <path d="M218,116 Q260,98 302,116" fill="none" stroke="${C.cc}" stroke-width="11" stroke-linecap="round"/>
+          <path d="M218,116 Q260,98 302,116" fill="none" stroke="#6b7fc4" stroke-width="1" stroke-linecap="round" transform="translate(0,5.5)"/>
+          <rect x="257" y="176" width="6" height="64" rx="3" fill="${C.vent}"/>
+          <text x="260" y="370" text-anchor="middle" fill="#94a3b8" font-size="12">Coronal section – בגובה התלמוס</text>`;
+        const H = (shape) => shape.replace(/fill="[^"]*"/, 'class="vhl"');
+        const VPc = (en, he, ar, at, kind, hl, dhe, dar) => VP(en, he, ar, at, { kind, hl, dhe, dar });
+        const parts = {
+          cc: VPc('Corpus callosum', 'Corpus callosum (הגוף המסויד)', 'الجسم الثفني (Corpus callosum)', [300, 112], 'wm', '<path d="M218,116 Q260,98 302,116" class="vhl-line" stroke-width="12"/>',
+            'Corpus callosum – Commissural fibers שמחברים בין שתי ההמיספרות. בחתך הוא הגשר שמעל החדרים הצדדיים.', 'ألياف صوارية تصل بين نصفي الكرة؛ في المقطع هو الجسر فوق البطينين الجانبيين.'),
+          lv: VPc('Lateral ventricle', 'Lateral ventricle (החדר הצדדי)', 'البطين الجانبي (Lateral ventricle)', [281, 141], 'space', '<ellipse cx="281" cy="141" rx="10" ry="24" class="vhl"/>',
+            'Lateral ventricle – חלל מלא CSF מתחת ל־Corpus callosum. ה־Caudate יושב על הדופן הלטרלית שלו.', 'تجويف مملوء بالسائل الدماغي الشوكي تحت الجسم الثفني؛ تقع المذنّبة على جداره الوحشي.'),
+          caud: VPc('Caudate nucleus', 'Caudate nucleus (חלק מה־Striatum)', 'النواة المذنّبة (Caudate)', [300, 158], 'gray', '<ellipse cx="300" cy="148" rx="15" ry="23" class="vhl"/>',
+            'Caudate nucleus – חלק מה־Striatum, לטרלית לחדר הצדדי ומדיאלית ל־Internal capsule.', 'جزء من المخطط، وحشي للبطين الجانبي وإنسي للمحفظة الداخلية.'),
+          thal: VPc('Thalamus', 'Thalamus (תלמוס)', 'المهاد (Thalamus)', [284, 206], 'gray', '<ellipse cx="284" cy="206" rx="25" ry="33" class="vhl"/>',
+            'Thalamus – משני צדי החדר השלישי, מדיאלית ל־Internal capsule.', 'على جانبي البطين الثالث، إنسياً للمحفظة الداخلية.'),
+          ic: VPc('Internal capsule', 'Internal capsule (הקופסית הפנימית)', 'المحفظة الداخلية (Internal capsule)', [329, 190], 'wm', H(`<polygon points="${ICP}" fill="x"/>`),
+            'Internal capsule – רצועת Projection fibers בין ה־Caudate וה־Thalamus (מדיאלית) לבין ה־Globus pallidus וה־Putamen (לטרלית).', 'شريط من ألياف الإسقاط بين المذنّبة والمهاد (إنسياً) والكرة الشاحبة والبطامة (وحشياً).'),
+          gp: VPc('Globus pallidus', 'Globus pallidus (הכדור החיוור)', 'الكرة الشاحبة (Globus pallidus)', [352, 213], 'gray', H('<polygon points="340,214 362,178 362,244" fill="x"/>'),
+            'Globus pallidus – החלק המדיאלי של הגרעין דמוי העדשה, צמוד ל־Internal capsule. מחולק ל־GP externus ול־GP internus.', 'الجزء الإنسي من النواة العدسية، ملاصق للمحفظة الداخلية؛ ينقسم إلى خارجي وداخلي.'),
+          put: VPc('Putamen', 'Putamen (פוטמן)', 'البطامة (Putamen)', [380, 205], 'gray', H('<polygon points="362,178 396,158 396,252 362,244" fill="x"/>'),
+            'Putamen – החלק הלטרלי של הגרעין דמוי העדשה, חלק מה־Striatum. לטרלית לו נמצא ה־External capsule.', 'الجزء الوحشي من النواة العدسية وجزء من المخطط؛ وحشياً له المحفظة الخارجية.'),
+          ec: VPc('External capsule', 'External capsule (הקופסית החיצונית)', 'المحفظة الخارجية (External capsule)', [400, 242], 'wm', '<rect x="395" y="154" width="10" height="100" class="vhl"/>',
+            'External capsule – שכבה דקה של חומר לבן בין ה־Putamen ל־Claustrum.', 'طبقة رقيقة من المادة البيضاء بين البطامة والـ Claustrum.'),
+          cl: VPc('Claustrum', 'Claustrum (הקלאוסטרום)', 'الـ Claustrum', [406, 205], 'gray', '<rect x="402" y="156" width="9" height="96" class="vhl"/>',
+            'Claustrum – פס דק של חומר אפור בין ה־External capsule ל־Extreme capsule.', 'شريط رقيق من المادة الرمادية بين المحفظة الخارجية والمحفظة القصوى.'),
+          xc: VPc('Extreme capsule', 'Extreme capsule (הקופסית הקיצונית)', 'المحفظة القصوى (Extreme capsule)', [412, 170], 'wm', '<rect x="408" y="154" width="9" height="100" class="vhl"/>',
+            'Extreme capsule – שכבת החומר הלבן הלטרלית ביותר, בין ה־Claustrum לקורטקס של ה־Insula.', 'أكثر طبقات المادة البيضاء وحشيةً، بين الـ Claustrum وقشرة الفص الجزيري.'),
+          ins: VPc('Insula', 'Insula (האינסולה)', 'الفص الجزيري (Insula)', [424, 212], 'cortex', '<rect x="414" y="158" width="17" height="92" rx="5" class="vhl"/>',
+            'Insula – קורטקס בעומק ה־Lateral sulcus. מבחוץ פנימה: Insula, ‏Extreme capsule, ‏Claustrum, ‏External capsule, ‏Putamen.', 'قشرة في عمق الشق الوحشي؛ من الخارج إلى الداخل: Insula، Extreme capsule، Claustrum، External capsule، Putamen.'),
+          stn: VPc('Subthalamic nucleus', 'Subthalamic nucleus (הגרעין התת־תלמי)', 'النواة تحت المهادية (Subthalamic nucleus)', [302, 256], 'gray', '<ellipse cx="300" cy="256" rx="13" ry="7" transform="rotate(-20 300 256)" class="vhl"/>',
+            'Subthalamic nucleus – גרעין קטן מתחת לתלמוס (ב־Diencephalon), אחד מחמשת הגרעינים הבזאליים.', 'نواة صغيرة تحت المهاد (في الدماغ البيني)، إحدى النوى القاعدية الخمس.'),
+          sn: VPc('Substantia nigra', 'Substantia nigra (החומר השחור)', 'المادة السوداء (Substantia nigra)', [288, 280], 'gray', '<ellipse cx="288" cy="279" rx="18" ry="7" transform="rotate(-28 288 279)" class="vhl"/>',
+            'Substantia nigra – רצועה כהה ב־Midbrain, מתחת ל־Subthalamic nucleus; הנוירונים הדופמינרגיים שלה מכילים מלנין.', 'شريط داكن في الدماغ المتوسط تحت النواة تحت المهادية؛ عصبوناتها الدوبامينية تحتوي الميلانين.')
+        };
+        VIS_DIAGRAMS.n_projC = { topic: 'brain', vb: [520, 380], ask: { he: 'מה המבנה המסומן?', ar: 'ما البنية المحددة؟' }, svg, parts, fig: ['p27'],
+          title: { he: 'Projection fibers – חתך קורונלי: מהקורטקס של ה־Insula עד ה־Internal capsule', ar: 'ألياف الإسقاط – مقطع تاجي: من قشرة الفص الجزيري حتى المحفظة الداخلية' } };
+        const ch = VIS_CHAINS.brain, i = ch.findIndex(s => s.d === 'n_white');
+        const add = [{ d: 'n_proj3d', he: 'סיבי ההקרנה – המסלול (תלת־ממד)', ar: 'ألياف الإسقاط – المسار (ثلاثي الأبعاد)' }];
+        if (i >= 0) ch.splice(i + 1, 0, ...add); else ch.push(...add);
+      } catch (e) { console.warn('projC', e); }
+    })();
     // v4.5: T6 / L4 single-vertebra scene. Bones: Z-Anatomy (CC BY-SA 4.0, from BodyParts3D) refined by subdivision + smoothing, with baked ambient occlusion
     (window.__LAZY = window.__LAZY || {})['VTX_PACK'] = 'packs/vtx_pack.4286e1490b.js';
     // ---------- v4.5: a single thoracic (T6) and lumbar (L4) vertebra in 3D: every process, notch and opening + what passes through ----------
@@ -16615,7 +16764,7 @@
     // v4.16: axial skeleton models (C1, C2, C1+C2+occiput, C7, T1, T12, L5, sacrum, disc). Bones: Z-Anatomy (CC BY-SA 4.0, from BodyParts3D), refined + baked AO; vessels, ligament, disc stages procedural
     (window.__LAZY = window.__LAZY || {})['VTX2_PACK'] = 'packs/vtx2_pack.c3836a5d44.js';
     // v4.16: illustrations from the course slides (spine bony structure; joints & ligaments, slides 1-10), shown beside each axial 3D model
-    (window.__LAZY = window.__LAZY || {})['VX_FIGS'] = 'packs/vx_figs.2c4c7d00d2.js';
+    (window.__LAZY = window.__LAZY || {})['VX_FIGS'] = 'packs/vx_figs.d55cc173aa.js';
     // ============================================================================
     // v4.16: axial skeleton in 3D – C1 (Atlas), C2 (Axis), C1+C2 with the occiput (craniovertebral joints), C7, T1, T12, L5,
     // sacrum + coccyx and the intervertebral disc (anulus / nucleus, degeneration → prolapse → extrusion → sequestration).
@@ -16899,6 +17048,8 @@
       }
       if (VIS_DIAGRAMS.sp_vL) VIS_DIAGRAMS.sp_vL.fig = ['s9', 's8'];
       const CAP = {
+        p26: ['Projection fibers – sagittal section', 'סיבי ההקרנה – חתך סגיטלי', 'ألياف الإسقاط – مقطع سهمي'],
+        p27: ['Projection fibers – coronal section', 'סיבי ההקרנה – חתך קורונלי', 'ألياف الإسقاط – مقطع تاجي'],
         h31: ['Ligaments of the hand – right hand, posterior (dorsal) view', 'רצועות כף היד – מבט דורסלי (מאחור)', 'أربطة اليد – منظر ظهري'],
         h32: ['Ligaments of the hand – right hand, anterior (palmar) view', 'רצועות כף היד – מבט פלמרי (מלפנים)', 'أربطة اليد – منظر راحي'],
         r23: ['Distal radioulnar joint – pronation, distal view (dorsal & palmar radioulnar ligaments)', 'המפרק הרדיו־אולנרי הדיסטלי – Pronation, מבט מלמטה', 'المفصل الكعبري الزندي القاصي – كبّ، منظر قاصٍ'],
@@ -21731,7 +21882,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1796195944';
+      const BUILD = '1796199749';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
