@@ -21926,7 +21926,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1796230343';
+      const BUILD = '1796232455';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
@@ -22040,6 +22040,158 @@
           return _r.apply(this, arguments);
         };
       }
+    })();
+    // v4.38: survival mode –
+    //  (1) a one-time "rescue question" after the third life is lost: right = one more life and back to the game, wrong = game over;
+    //  (2) questions the class finds easy (≥80% right, ≥5 answers – the admin dashboard list) are left out whenever another question is available,
+    //      and questions this player finds easy (≥80% right in ≥3 own answers) appear 95% less often.
+    (function () {
+      // ---------- easy questions: a shared list in meta/easyq (written by the admin dashboard), cached on the device
+      let EASY = new Set();
+      try { const c = JSON.parse(localStorage.getItem('easyq_v1') || '[]'); if (Array.isArray(c)) EASY = new Set(c); } catch (e) { }
+      const loadEasy = (tries) => {
+        try {
+          if (!window.LB || !LB.db) { if (tries > 0) setTimeout(() => loadEasy(tries - 1), 1500); return; }
+          LB.db.collection('meta').doc('easyq').get().then(s => {
+            const ids = s.exists && s.data() && s.data().ids;
+            if (Array.isArray(ids)) { EASY = new Set(ids); try { localStorage.setItem('easyq_v1', JSON.stringify(ids)); } catch (e) { } }
+          }).catch(() => { });
+        } catch (e) { }
+      };
+      document.addEventListener('DOMContentLoaded', () => setTimeout(() => loadEasy(20), 1200));
+      window.isEasyQ = (id) => EASY.has(id);
+      // easy for this player: answered at least 3 times, 80% or more of them right (own stats/{uid})
+      const meEasy = (id) => { try { const v = ST && ST.data && ST.data.q && ST.data.q[String(id).replace(/[.\/\[\]*`~]/g, '_')]; return Array.isArray(v) && v[0] >= 3 && v[1] / v[0] >= ST_THRESH; } catch (e) { return false; } };
+      window.isMyEasyQ = meEasy;
+
+      const srcTopics = (t) => (t === 'mix' ? (typeof MIX_SOURCES !== 'undefined' ? MIX_SOURCES : ['anatomy', 'neuroanatomy', 'physiology']) : [t]);
+      const usable = (q) => q && q.he && Array.isArray(q.he.options) && q.he.options.length >= 2;
+      const _b = buildSessionQuestionPool;
+      buildSessionQuestionPool = function () {
+        const pool = _b.apply(this, arguments);
+        try {
+          if (GameState.mode !== 'survival' || GameState.groupQuiz || !Array.isArray(pool)) return pool;
+          const ids = new Set(pool.map(q => q && q.id));
+          // spare questions of the same topic that the class does not find easy
+          const spare = srcTopics(GameState.topic).flatMap(t => QUESTIONS_DATA[t] || []).filter(q => usable(q) && !EASY.has(q.id) && !meEasy(q.id) && !ids.has(q.id));
+          for (let i = spare.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [spare[i], spare[j]] = [spare[j], spare[i]]; }
+          // keep the "latest decks" balance of survival: a recent question is replaced by a recent one when possible
+          const rec = (q) => typeof window.isRecentQ === 'function' && window.isRecentQ(q);
+          const sR = spare.filter(rec), sO = spare.filter(q => !rec(q));
+          return pool.map(q => {
+            // easy for the class: always replaced when possible; easy for this player: replaced 95% of the time
+            if (!q || !(EASY.has(q.id) || (meEasy(q.id) && Math.random() >= 0.05))) return q;
+            const r = (rec(q) ? (sR.pop() || sO.pop()) : (sO.pop() || sR.pop()));
+            return r || q;
+          });
+        } catch (e) { return pool; }
+      };
+
+      // ---------- admin dashboard: refresh the shared easy list whenever the admin opens it
+      if (typeof stRenderAdmin === 'function') {
+        const _ra = stRenderAdmin;
+        stRenderAdmin = function (users) {
+          const html = _ra.apply(this, arguments);
+          try {
+            const Q = {};
+            (users || []).forEach(u => Object.entries(u.q || {}).forEach(([q, v]) => { Q[q] = Q[q] || [0, 0]; Q[q][0] += +v[0] || 0; Q[q][1] += +v[1] || 0; }));
+            const ids = Object.entries(Q).filter(([, v]) => v[0] >= ST_MIN_ANS && v[1] / v[0] >= ST_THRESH).map(([k]) => k).sort();
+            if (ids.length && LB.db) LB.db.collection('meta').doc('easyq').set({ ids, n: ids.length, updated: new Date().toISOString() }).catch(() => { });
+            EASY = new Set(ids); try { localStorage.setItem('easyq_v1', JSON.stringify(ids)); } catch (e) { }
+          } catch (e) { }
+          return html;
+        };
+      }
+
+      // ---------- rescue question
+      const RQ = { offered: false };
+      const rescueAvailable = () => GameState.mode === 'survival' && !GameState.groupQuiz && !GameState.dissect && !GameState.rescueUsed
+        && GameState.lives <= 0 && GameState.currentIndex < GameState.sessionQuestions.length - 1;
+      const pickRescue = () => {
+        const seen = new Set(GameState.sessionQuestions.map(q => q && q.id));
+        const all = srcTopics(GameState.topic).flatMap(t => QUESTIONS_DATA[t] || []).filter(usable);
+        let c = all.filter(q => !seen.has(q.id) && !EASY.has(q.id) && !meEasy(q.id));
+        if (!c.length) c = all.filter(q => !seen.has(q.id));
+        if (!c.length) c = all;
+        if (!c.length) return null;
+        const q = c[Math.floor(Math.random() * c.length)];
+        return Object.assign({}, q.regen ? q.regen() : q, { rescue: true });
+      };
+      const removeFinishBtn = () => { const b = document.getElementById('rescueFinishBtn'); if (b) b.remove(); };
+      const rescueCount = (upto) => GameState.sessionQuestions.slice(0, upto).filter(q => q && q.rescue).length;
+
+      const _sg = startGame;
+      startGame = function () { GameState.rescueUsed = false; RQ.offered = false; removeFinishBtn(); return _sg.apply(this, arguments); };
+
+      const _h = handleAnswerSelection;
+      handleAnswerSelection = function (selectedBtn, isCorrect) {
+        const cur = GameState.sessionQuestions[GameState.currentIndex];
+        const r = _h.apply(this, arguments);
+        try {
+          const nextLbl = document.getElementById('nextBtnLabel');
+          if (cur && cur.rescue && GameState.mode === 'survival') {
+            if (isCorrect) {
+              GameState.lives = 1; renderLives();
+              GameState.sessionOver = false; GameState.pendingGameOver = null;
+              const t = document.getElementById('feedbackTitle'); if (t) t.textContent += ' 🛟 קיבלת חיים נוסף – ממשיכים!';
+              if (nextLbl) nextLbl.textContent = (I18N[GameState.lang] || I18N.he).nextBtn;
+            } else {
+              GameState.lives = 0; renderLives();
+              const t = document.getElementById('feedbackTitle'); if (t) t.textContent += ' – שאלת ההצלה לא הצליחה, המשחק הסתיים';
+            }
+          } else if (rescueAvailable()) {
+            RQ.offered = true;
+            if (nextLbl) nextLbl.textContent = '🛟 לשאלת הצלה – ענה נכון וקבל חיים';
+            removeFinishBtn();
+            const nb = document.getElementById('nextQuestionBtn');
+            if (nb) {
+              const fb = document.createElement('button'); fb.type = 'button'; fb.id = 'rescueFinishBtn';
+              fb.className = 'mt-3 px-5 py-2.5 rounded-xl text-sm font-bold border border-slate-600 text-slate-200 bg-slate-800/80 hover:bg-slate-700 transition';
+              fb.textContent = '🏁 סיום וצפייה בתוצאות';
+              fb.addEventListener('click', (e) => { e.stopPropagation(); removeFinishBtn(); RQ.offered = false; GameState.rescueUsed = true; advanceQuestion(); });
+              nb.insertAdjacentElement('afterend', fb);
+            }
+          }
+        } catch (e) { }
+        return r;
+      };
+
+      const _adv = advanceQuestion;
+      advanceQuestion = function () {
+        removeFinishBtn();
+        if (RQ.offered && GameState.pendingGameOver === SESSION_TOKEN && !GameState.rescueUsed) {
+          RQ.offered = false;
+          const rq = pickRescue();
+          if (rq) {
+            GameState.rescueUsed = true;
+            GameState.sessionQuestions.splice(GameState.currentIndex + 1, 0, rq);
+            GameState.pendingGameOver = null; GameState.sessionOver = false;
+          }
+        }
+        RQ.offered = false;
+        return _adv.apply(this, arguments);
+      };
+
+      // the question counter keeps counting the 50 questions; the rescue question shows its own label
+      const _rc = renderCurrentQuestion;
+      renderCurrentQuestion = function () {
+        const r = _rc.apply(this, arguments);
+        try {
+          if (GameState.dissect) return r;
+          const q = GameState.sessionQuestions[GameState.currentIndex];
+          const lab = document.getElementById('hudQuestionProgressLabel'), cur = document.getElementById('currentQuestionNum'), tot = document.getElementById('totalQuestionsNum');
+          const nR = rescueCount(GameState.sessionQuestions.length);
+          if (q && q.rescue) {
+            if (lab) lab.textContent = '🛟 שאלת הצלה';
+            if (cur) cur.textContent = GameState.currentIndex - rescueCount(GameState.currentIndex);
+            if (tot) tot.textContent = GameState.sessionQuestions.length - nR;
+          } else if (nR) {
+            if (cur) cur.textContent = GameState.currentIndex + 1 - rescueCount(GameState.currentIndex);
+            if (tot) tot.textContent = GameState.sessionQuestions.length - nR;
+          }
+        } catch (e) { }
+        return r;
+      };
     })();
     try { if (window.THREE) { 
 ( function () {
