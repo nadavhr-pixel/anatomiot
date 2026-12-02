@@ -21896,7 +21896,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1796206838';
+      const BUILD = '1796207545';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
@@ -21957,6 +21957,59 @@
         if (key && lazy(key) && !have(key)) return { build: () => LazyPack.need(key).then(P => v3Decode(P)) };
         return _pd(name);
       };
+    })();
+    // v4.32: never two options that name the same thing (same Hebrew name with a different English synonym, tubercle/tuberosity…)
+    (function () {
+      // the Hebrew name of a "Hebrew (English)" / "Hebrew — English" label; anything else is compared whole
+      const core = (s) => {
+        let t = String(s || '').replace(/[⁦-⁩‎‏]/g, '').trim();
+        const m = t.match(/^([^A-Za-z()]*[֐-׿][^A-Za-z()]*?)\s*(?:\(([A-Za-z][^)]*)\)|—\s*[A-Za-z].*)$/);
+        if (m) t = m[1];
+        return t.replace(/[\s\-–—_·,:;'"״׳־]+/g, '').toLowerCase();
+      };
+      const en = (s) => { const m = String(s || '').match(/[֐-׿][^()]*\(([A-Za-z][^)]*)\)\s*$/); const t = m ? m[1] : '';
+        return t.toLowerCase().replace(/\b(greater|lesser) tuberosity\b/g, '$1 tubercle').replace(/\bcavity\b/g, 'fossa').replace(/[^a-z]+/g, ' ').trim(); };
+      // indices of options that repeat an earlier one (the correct option is always kept)
+      const dupIdx = (opts, correct, vis) => {
+        const order = [correct, ...opts.map((_, i) => i).filter(i => i !== correct)];
+        const seenC = new Set(), seenE = new Set(), out = [];
+        order.forEach(i => {
+          const c = core(opts[i]), e = en(opts[i]);
+          if ((c && c.length > 1 && seenC.has(c)) || (vis && e && e.length > 3 && seenE.has(e))) out.push(i);
+          if (c) seenC.add(c); if (e) seenE.add(e);
+        });
+        return out;
+      };
+      const clean = (q) => {
+        if (!q || !q.he || !Array.isArray(q.he.options) || /%|\d\s*M\b/.test(q.he.options.join(' '))) return q;
+        const vis = !!(q.visual || /^vis_/.test(q.id || ''));
+        let bad = dupIdx(q.he.options, q.he.correct, vis);
+        if (!bad.length) return q;
+        if (typeof q.regen === 'function') {
+          for (let k = 0; k < 8; k++) { const n = q.regen(); if (n && n.he && !dupIdx(n.he.options, n.he.correct, vis).length) return n; }
+        }
+        // last resort: drop the repeated distractors (all languages)
+        const nq = Object.assign({}, q);
+        ['he', 'ar'].forEach(L => {
+          const d = q[L]; if (!d || !Array.isArray(d.options)) return;
+          const keep = d.options.map((_, i) => i).filter(i => !bad.includes(i));
+          nq[L] = Object.assign({}, d, { options: keep.map(i => d.options[i]), correct: keep.indexOf(d.correct) });
+          if (Array.isArray(d.why)) nq[L].why = keep.map(i => d.why[i]);
+        });
+        return nq;
+      };
+      window.qDupClean = clean; window.qDupIdx = dupIdx;
+      if (typeof visNameQ === 'function') {
+        const _v = visNameQ;
+        visNameQ = function () { let q = _v.apply(this, arguments); for (let k = 0; k < 8 && q.he && dupIdx(q.he.options, q.he.correct, true).length; k++) q = _v.apply(this, arguments); return q; };
+      }
+      if (typeof renderCurrentQuestion === 'function') {
+        const _r = renderCurrentQuestion;
+        renderCurrentQuestion = function () {
+          try { const a = GameState.sessionQuestions, i = GameState.currentIndex; if (a && a[i]) { const n = clean(a[i]); if (n !== a[i]) a[i] = Object.assign(n, { gate: a[i].gate, stage: a[i].stage, kind: a[i].kind }); } } catch (e) { }
+          return _r.apply(this, arguments);
+        };
+      }
     })();
     try { if (window.THREE) { 
 ( function () {
