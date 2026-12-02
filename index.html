@@ -9613,7 +9613,9 @@
           if (!c || used.has(c.en)) continue;
           const lab = (o, l) => String(visPartLabel(o, l) || '').toLowerCase().replace(/[\s\-–—_()\[\]·.,:;'"״׳־]+/g, '');
           if ([p, ...pick].some(o => lab(o, 'he') === lab(c, 'he') || lab(o, 'ar') === lab(c, 'ar'))) continue;
-          const nrm = (x) => String(x || '').toLowerCase().replace(/\bcavity\b/g, 'fossa').replace(/[^a-z]+/g, ' ').trim();
+          const core = (o) => String(visPartLabel(o, 'he') || '').replace(/\([^)]*\)/g, '').replace(/[\s\-–—_·.,:;'"״׳־]+/g, '');
+          if (core(c) && [p, ...pick].some(o => core(o) === core(c))) continue;   // same Hebrew name, different English synonym
+          const nrm = (x) => String(x || '').toLowerCase().replace(/\bcavity\b/g, 'fossa').replace(/\b(greater|lesser) tuberosity\b/g, '$1 tubercle').replace(/[^a-z]+/g, ' ').trim();
           const nB = nrm(c.en);
           if (nB && [p, ...pick].some(o => { const nA = nrm(o.en); return nA && (nA === nB || (Math.min(nA.length, nB.length) >= 5 && (nA.includes(nB) || nB.includes(nA)))); })) continue;
           used.add(c.en); pick.push(c);
@@ -21894,7 +21896,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1796201645';
+      const BUILD = '1796206838';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
