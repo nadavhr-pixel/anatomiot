@@ -16737,7 +16737,7 @@
 
       const GROUPS = [
         { k: 'intro', lbl: 'visGrpIntro', subs: ['tissue', 'muscle', 'bone', 'ossif', 'motion', 'joints'] },
-        { k: 'limbs', lbl: 'visGrpLimbs', subs: ['limbs', 'shmap', 'ligs', 'shmus', 'shmquiz', 'ulnv', 'ulbuild'] },
+        { k: 'limbs', lbl: 'visGrpLimbs', subs: ['limbs', 'shmap', 'ligs', 'shmus', 'shmquiz', 'ulbuild'] /* v4.38: 'ulnv' (nerves & vessels) hidden until it is reworked */ },
         { k: 'axial', lbl: 'visGrpAxial', subs: ['axial', 'thorax', 'axligs'] }
       ];
       const grpOf = (sub) => (GROUPS.find(g => g.subs.includes(sub)) || GROUPS[0]).k;
@@ -21926,7 +21926,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1796208700';
+      const BUILD = '1796230343';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
