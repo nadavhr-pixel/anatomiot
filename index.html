@@ -14839,7 +14839,7 @@
       h += `<section class="st-card"><h4>📅 ${L('פעילות ב־14 הימים האחרונים (תשובות ביום)', 'النشاط في آخر 14 يوماً (إجابات في اليوم)')}</h4>${stBars(days)}</section>`;
       // game modes
       const gmn = { practice: L('תרגול חופשי', 'تدريب حر'), survival: L('הישרדות', 'البقاء'), timed: L('על זמן', 'ضد الوقت') };
-      const gmr = Object.entries(GM).filter(([, v]) => v.a).map(([g, v], i) => ({ label: gmn[g] || g, value: v.a, sub: ` · ${L('דיוק', 'دقة')} ${pct(v.c / v.a)}`, color: ['#34d399', '#f87171', '#fbbf24'][i % 3] }));
+      const gmr = Object.entries(GM).filter(([g, v]) => v.a && !/^exam[NL]?_/.test(g)).map(([g, v], i) => ({ label: gmn[g] || g, value: v.a, sub: ` · ${L('דיוק', 'دقة')} ${pct(v.c / v.a)}`, color: ['#34d399', '#f87171', '#fbbf24'][i % 3] }));
       const sesTot = Object.values(SES).reduce((s, x) => s + x, 0);
       h += `<section class="st-card"><h4>🎮 ${L('מצבי משחק', 'أنماط اللعب')}</h4>${stBars(gmr)}<p class="st-note">${L('משחקים שהתחילו', 'ألعاب بدأت')}: <b>${sesTot}</b> · ${L('ממוצע תשובות למשחק', 'متوسط الإجابات لكل لعبة')}: <b>${sesTot ? Math.round(totA / sesTot) : '—'}</b></p></section>`;
       // players
@@ -17674,6 +17674,7 @@
       }
       function submit() {
         const { s } = grade();
+        try { if (typeof window.examRecord === 'function') window.examRecord(EX.topic, s, EX.qs.length); } catch (e) { }   // v4.41: usage for the admin dashboard
         EX.view = 'sum'; EX.armSubmit = false; render(); window.scrollTo({ top: 0, behavior: 'smooth' });
         if (s >= Math.ceil(EX.qs.length * 0.8) && typeof playSoundCelebration === 'function') { try { playSoundCelebration(); } catch (e) { } }
       }
@@ -21934,7 +21935,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1796306098';
+      const BUILD = '1796306791';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
@@ -22048,6 +22049,46 @@
           return _r.apply(this, arguments);
         };
       }
+    })();
+    // v4.41: exam-mode usage – each submitted exam is stored in the player's own stats (gm map: exam_<topic> = [answers, correct],
+    // examN_<topic> = [exams, sum of %], examL_<topic> = [time, last %]) and the admin dashboard shows who uses the exams.
+    (function () {
+      window.examRecord = function (topic, s, n) {
+        if (!topic || !n || typeof ST === 'undefined' || !ST.ready || !ST.data) return;
+        const g = ST.data.gm, p = Math.round(100 * s / n);
+        const A = Array.isArray(g['exam_' + topic]) ? g['exam_' + topic] : [0, 0]; g['exam_' + topic] = [A[0] + n, A[1] + s];
+        const N = Array.isArray(g['examN_' + topic]) ? g['examN_' + topic] : [0, 0]; g['examN_' + topic] = [N[0] + 1, N[1] + p];
+        g['examL_' + topic] = [Date.now(), p];
+        if (typeof stDirty === 'function') stDirty();
+      };
+      if (typeof stRenderAdmin !== 'function') return;
+      const _ra = stRenderAdmin;
+      stRenderAdmin = function (users) {
+        let h = _ra.apply(this, arguments);
+        try {
+          const ar = GameState.lang === 'ar', L = (he, a) => ar ? a : he;
+          const name = (t) => { const e = (window.ExamPrep && null) || null; const M = { sociology: '🍲 סוציולוגיה', physiology: '🧫 פיזיולוגיה', neuro: '🧠 נוירואנטומיה', biology: '🔬 ביולוגיה', intro: '🧍 מבוא לאנטומיה', axial: '🦴 שלד אקסיאלי', upper: '💪 הגפה העליונה' }; return M[t] || t; };
+          const rows = [], T = {};
+          (users || []).forEach(u => Object.entries(u.gm || {}).forEach(([k, v]) => {
+            const m = k.match(/^examN_(.+)$/); if (!m || !Array.isArray(v) || !v[0]) return;
+            const t = m[1], Lst = (u.gm['examL_' + t] || []), A = (u.gm['exam_' + t] || [0, 0]);
+            rows.push({ n: u.n || '—', t, ex: +v[0], avg: Math.round(v[1] / v[0]), last: +Lst[1], when: +Lst[0] || 0, q: +A[0] });
+            T[t] = T[t] || { users: 0, ex: 0, sum: 0 }; T[t].users++; T[t].ex += +v[0]; T[t].sum += +v[1];
+          }));
+          const fmtD = (ms) => { if (!ms) return '—'; const d = new Date(ms); return d.toLocaleDateString('he-IL', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }); };
+          let s = `<section class="st-card"><h4>🎓 ${L('מי משתמש במוד הבחנים', 'من يستخدم الاختبارات')}</h4>`;
+          if (!rows.length) s += `<p class="st-note">${L('עדיין אף אחד לא הגיש בוחן (נספרים רק שחקנים שמחוברים עם Google, מרגע העדכון).', 'لم يُسلَّم أي اختبار بعد.')}</p>`;
+          else {
+            s += `<div class="st-tiles">` + Object.entries(T).map(([t, x]) => `<div class="st-tile"><b>${x.ex}</b><span>${stEsc(name(t))} · ${x.users} ${L('שחקנים', 'لاعبين')} · ${L('ממוצע', 'متوسط')} ${Math.round(x.sum / x.ex)}%</span></div>`).join('') + `</div>`;
+            rows.sort((a, b) => b.when - a.when);
+            s += `<div class="st-tw"><table class="st-t"><thead><tr><th>${L('שם', 'الاسم')}</th><th>${L('בוחן', 'الاختبار')}</th><th>${L('בחנים', 'اختبارات')}</th><th>${L('ממוצע', 'متوسط')}</th><th>${L('אחרון', 'الأخير')}</th><th>${L('מתי', 'متى')}</th></tr></thead><tbody>`
+              + rows.map(r => `<tr><td>${stEsc(r.n)}</td><td>${stEsc(name(r.t))}</td><td>${r.ex}</td><td>${r.avg}%</td><td>${r.last}%</td><td>${fmtD(r.when)}</td></tr>`).join('') + `</tbody></table></div>`;
+          }
+          s += `</section>`;
+          h += s;
+        } catch (e) { }
+        return h;
+      };
     })();
     // v4.38: survival mode –
     //  (1) a one-time "rescue question" after the third life is lost: right = one more life and back to the game, wrong = game over;
