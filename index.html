@@ -196,7 +196,17 @@
     .lb-myline { margin-top: .45rem; font-size: .75rem; color: #a5f3fc; font-weight: 700; }
     .lb-del { margin-inline-start: .4rem; font-size: .72rem; padding: .1rem .35rem; border-radius: .4rem; border: 1px solid #7f1d1d; color: #fecaca; background: rgba(127, 29, 29, .35); }
     .media-credits { font-size: 10px; color: #64748b; line-height: 1.5; max-width: 64rem; margin: .5rem auto 0; padding: 0 1rem; }
-  </style>
+  
+    /* v4.43: plexus game on a computer screen – the scheme fits the window height and the names panel sits beside it,
+       so a name can be dragged onto a box without scrolling (iPad / phones keep the stacked layout) */
+    .px-layout { display: flex; flex-direction: column; gap: .75rem; }
+    @media (min-width: 1000px) and (hover: hover) and (pointer: fine) {
+      .px-layout { display: grid; grid-template-columns: minmax(0, 1fr) 290px; align-items: start; }
+      .px-layout .px-svgin { min-width: 0 !important; }
+      .px-layout #pxSvg { width: auto !important; max-width: 100%; height: calc(100vh - 285px) !important; max-height: 760px; min-height: 340px; margin: 0 auto; }
+      .px-layout #pxPanel { position: sticky; top: 76px; max-height: calc(100vh - 96px); overflow-y: auto; }
+    }
+</style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-cyan-500 selection:text-slate-900">
 
@@ -21269,8 +21279,8 @@
               <div class="flex flex-wrap gap-2 mt-2">${G.pbank.map(b => `<button type="button" data-pchip="${b.id}" ${b.used ? 'disabled' : ''} class="gc-chip ${b.used ? 'gc-used' : ''} ${G.psel === b.id ? 'gc-sel' : ''}" dir="ltr">${esc(b.v)}</button>`).join('')}</div>`;
           s.innerHTML = head(L('פלקסוס למתחילים', 'الضفيرة للمبتدئين'), '🕸️', esc(L('בונים את ה־Brachial plexus שלב אחרי שלב: שמות במשבצות וקווים בין הנקודות. Anterior = ירוק, Posterior = סגול.', 'נבנה את ה־Brachial plexus שלב אחרי שלב.')))
             + `<div class="flex flex-wrap gap-1.5 justify-center items-center">${pills}<span class="px-2.5 py-1 rounded-full text-[12px] bg-slate-800 text-slate-200">⏱️ <span id="pxTime">${fmtT((fin ? G.time : Date.now() - G.t0))}</span></span><span class="px-2.5 py-1 rounded-full text-[12px] bg-slate-800 text-rose-300">❌ ${G.wrong}</span></div>
-            <div class="glass-card rounded-2xl p-2 sm:p-3 overflow-x-auto"><div style="min-width:760px">${Plex.svg()}</div></div>
-            <div class="glass-card rounded-2xl p-3 sm:p-4" id="pxPanel">${info}</div>`;
+            <div class="px-layout"><div class="px-svgbox glass-card rounded-2xl p-2 sm:p-3 overflow-x-auto"><div class="px-svgin" style="min-width:760px">${Plex.svg()}</div></div>
+            <div class="glass-card rounded-2xl p-3 sm:p-4" id="pxPanel">${info}</div></div>`;
           Plex.bind();
         },
         wrong(fl) { G.wrong++; G.pflash = fl; Plex.render(); clearTimeout(G.pft); G.pft = setTimeout(() => { G.pflash = null; if (G.game === 'plexus') Plex.render(); }, 650); },
