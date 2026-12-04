@@ -21935,7 +21935,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1796306791';
+      const BUILD = '1796375499';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
@@ -27858,7 +27858,10 @@
       const previousHigh = getHighScore(GameState.topic, GameState.mode);
       const isNewRecord = GameState.mode === 'practice' ? false : saveHighScore(GameState.topic, GameState.mode, GameState.score);
 
-      if (isNewRecord && GameState.score > 0) {
+      if (GameState.mode === 'practice') {   // v4.42: free practice keeps no records – say so instead of "record not broken (0)"
+        recordStatusBanner.className = 'p-3 rounded-2xl border border-slate-700 bg-slate-800/60 text-slate-300 text-sm font-semibold flex items-center justify-center gap-2';
+        recordStatusBanner.innerHTML = `<span>🌱</span> <span>${GameState.lang === 'ar' ? 'في التدريب الحر لا تُسجَّل أرقام قياسية – سجّلها في وضع البقاء' : 'בתרגול חופשי לא נשמרים שיאים – את השיא האישי שוברים במצב הישרדות'}</span>`;
+      } else if (isNewRecord && GameState.score > 0) {
         recordStatusBanner.className = 'p-3 rounded-2xl border border-amber-500/50 bg-amber-950/60 text-amber-300 text-sm font-extrabold flex items-center justify-center gap-2 animate-pulse';
         recordStatusBanner.innerHTML = `<span>🎉</span> <span>${visEsc(d.recordBroken)}</span>`;
         playSoundCelebration();
@@ -27869,7 +27872,7 @@
 
       // Final stats values
       document.getElementById('sumFinalScoreVal').textContent = GameState.score;
-      document.getElementById('sumHighScoreVal').textContent = Math.max(previousHigh, GameState.score);
+      document.getElementById('sumHighScoreVal').textContent = GameState.mode === 'practice' ? '—' : Math.max(previousHigh, GameState.score);
 
       const totalAttempted = GameState.correctCount + GameState.incorrectCount;
       const accuracy = totalAttempted > 0 ? Math.round((GameState.correctCount / totalAttempted) * 100) : 0;
