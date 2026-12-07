@@ -19470,7 +19470,7 @@
       const layerOn = (id) => Object.keys(LAYERS).some(l => B.layers[l] && LAYERS[l].includes(id));
       async function open() {
         if (!window.Mini3D || !Mini3D.ok()) { alert('3D לא נתמך במכשיר הזה'); return; }
-        B.on = true; B.shown = []; B.sel = null; B.layers = { nerve: false, art: false, vein: false, hiatus: false }; B.ghost = false;
+        B.on = true; B.shown = []; B.sel = null; B.layers = { nerve: false, art: false, vein: false, hiatus: false }; B.ghost = false; B.skull = 0;
         hideOthers();
         const s = screen(); s.classList.remove('hidden');
         s.innerHTML = `<div class="p-3 sm:p-4 rounded-2xl glass-card relative"><button type="button" class="modal-close-x" id="axbClose" aria-label="close">✕</button>
@@ -19499,9 +19499,11 @@
         const vbox = document.getElementById('axbViews');
         vbox.innerHTML = [['anterior', 'מלפנים'], ['posterior', 'מאחור'], ['lateral', 'מהצד'], ['superior', 'מלמעלה'], ['inferior', 'מלמטה']].map(([k, l]) => `<button type="button" data-v="${k}" class="px-2 py-1 rounded-lg bg-slate-900/80 border border-slate-600 text-[11px] font-bold text-slate-200">${l}</button>`).join('')
           + `<button type="button" data-v="home" class="px-2 py-1 rounded-lg bg-slate-900/80 border border-slate-600 text-[11px] font-bold text-slate-200">⌂</button>`
-          + `<button type="button" data-v="ghost" id="axbGhost" class="px-2 py-1 rounded-lg bg-slate-900/80 border border-slate-600 text-[11px] font-bold text-slate-200">👻 שקוף</button>`;
+          + `<button type="button" data-v="ghost" id="axbGhost" class="px-2 py-1 rounded-lg bg-slate-900/80 border border-slate-600 text-[11px] font-bold text-slate-200">👻 שקוף</button>`
+          + `<button type="button" data-v="skull" id="axbSkull" class="px-2 py-1 rounded-lg bg-slate-900/80 border border-slate-600 text-[11px] font-bold text-slate-200">💀 גולגולת: מלאה</button>`;
         vbox.onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b || !B.S) return; const v = b.dataset.v;
           if (v === 'ghost') { B.ghost = !B.ghost; applyGhost(); return; }
+          if (v === 'skull') { B.skull = ((B.skull || 0) + 1) % 3; applySkull(); return; }
           if (v === 'home') B.S.fly(Object.assign({}, HOME, VIEWS.anterior)); else B.S.fly(VIEWS[v]); };
         paintLayers(); paintList(); info();
         document.getElementById('axbAdd').onclick = () => { const k = SEQ.find(k => !B.shown.includes(k)); if (k) addMuscle(k, true); };
@@ -19525,8 +19527,14 @@
       function applyGhost() {
         if (!B.S) return; const g = document.getElementById('axbGhost');
         if (g) g.className = `px-2 py-1 rounded-lg border text-[11px] font-bold ${B.ghost ? 'bg-sky-500/25 border-sky-400 text-sky-100' : 'bg-slate-900/80 border-slate-600 text-slate-200'}`;
-        BONES.forEach(([m]) => B.S.get(m) && B.S.fade(m, B.ghost ? 0.22 : 1, 300));
+        BONES.forEach(([m]) => m !== 'ax_skull' && B.S.get(m) && B.S.fade(m, B.ghost ? 0.22 : 1, 300)); applySkull();
         B.shown.forEach(k => { const id = 'ax_m_' + k; if (B.S.get(id)) B.S.fade(id, B.ghost && B.sel !== k ? 0.25 : 1, 300); });
+      }
+      // the skull: full → see-through → hidden (to see the prevertebral muscles and the top of the SCM)
+      function applySkull() {
+        if (!B.S) return; const st = B.skull || 0, b = document.getElementById('axbSkull');
+        if (b) { b.textContent = ['💀 גולגולת: מלאה', '💀 גולגולת: שקופה', '💀 גולגולת: מוסתרת'][st]; b.className = `px-2 py-1 rounded-lg border text-[11px] font-bold ${st ? 'bg-sky-500/25 border-sky-400 text-sky-100' : 'bg-slate-900/80 border-slate-600 text-slate-200'}`; }
+        if (B.S.get('ax_skull')) B.S.fade('ax_skull', st === 2 ? 0 : st === 1 ? 0.2 : (B.ghost ? 0.22 : 1), 300);
       }
       function paintLayers() {
         const L = [['nerve', '⚡ עצבים', 'border-yellow-400 bg-yellow-500/20 text-yellow-100'], ['art', '🔴 עורקים', 'border-red-500 bg-red-600/25 text-red-100'], ['vein', '🔵 ורידים', 'border-blue-500 bg-blue-600/25 text-blue-100'], ['hiatus', '🕳️ פתחי הסרעפת', 'border-rose-300 bg-rose-400/20 text-rose-100']];
@@ -22297,7 +22305,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1796634469';
+      const BUILD = '1796634819';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
