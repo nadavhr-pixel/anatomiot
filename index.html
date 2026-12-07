@@ -9841,8 +9841,8 @@
       const lang = GameState.lang;
       const D = VIS_DIAGRAMS[VisExplore.diag];
       const topic = VisExplore.topic;
-      const titles = { muscle: 'vexTitleMuscle', bone: 'vexTitleBone', limbs: 'vexTitleLimbs', brain: 'vexTitleBrain', spine: 'vexTitleSpine', menin: 'vexTitleMenin', joints: 'vexTitleJoints', ligs: 'vexTitleLigs', shmus: 'vexTitleShmus', shmap: 'vexTitleShmap', ulnv: 'vexTitleUlnv', axial: 'vexTitleAxial', thorax: 'vexTitleThorax', axligs: 'vexTitleAxligs', tissue: 'vexTitleTissue', motion: 'vexTitleMotion' };
-      const hints = { muscle: 'vexHintMuscle', bone: 'vexHintMuscle', limbs: 'vexHintLimbs', brain: 'vexHintBrain', spine: 'vexHintSpine', menin: 'vexHintMenin', joints: 'vexHintJoints', ligs: 'vexHintLigs', shmus: 'vexHintShmus', shmap: 'vexHintShmap', ulnv: 'vexHintUlnv', axial: 'vexHintAxial', thorax: 'vexHintThorax', axligs: 'vexHintAxligs', tissue: 'vexHintTissue', motion: 'vexHintMotion' };
+      const titles = { muscle: 'vexTitleMuscle', bone: 'vexTitleBone', limbs: 'vexTitleLimbs', brain: 'vexTitleBrain', spine: 'vexTitleSpine', menin: 'vexTitleMenin', joints: 'vexTitleJoints', ligs: 'vexTitleLigs', shmus: 'vexTitleShmus', shmap: 'vexTitleShmap', ulnv: 'vexTitleUlnv', axial: 'vexTitleAxial', thorax: 'vexTitleThorax', axligs: 'vexTitleAxligs', axmus: 'vexTitleAxmus', tissue: 'vexTitleTissue', motion: 'vexTitleMotion' };
+      const hints = { muscle: 'vexHintMuscle', bone: 'vexHintMuscle', limbs: 'vexHintLimbs', brain: 'vexHintBrain', spine: 'vexHintSpine', menin: 'vexHintMenin', joints: 'vexHintJoints', ligs: 'vexHintLigs', shmus: 'vexHintShmus', shmap: 'vexHintShmap', ulnv: 'vexHintUlnv', axial: 'vexHintAxial', thorax: 'vexHintThorax', axligs: 'vexHintAxligs', axmus: 'vexHintAxmus', tissue: 'vexHintTissue', motion: 'vexHintMotion' };
       document.getElementById('vexTitle').textContent = visT(titles[topic]);
       document.getElementById('vexHint').textContent = visT(hints[topic]);
 
@@ -16782,7 +16782,7 @@
       const GROUPS = [
         { k: 'intro', lbl: 'visGrpIntro', subs: ['tissue', 'muscle', 'bone', 'ossif', 'motion', 'joints'] },
         { k: 'limbs', lbl: 'visGrpLimbs', subs: ['limbs', 'shmap', 'ligs', 'shmus', 'shmquiz', 'ulbuild'] /* v4.38: 'ulnv' (nerves & vessels) hidden until it is reworked */ },
-        { k: 'axial', lbl: 'visGrpAxial', subs: ['axial', 'thorax', 'axligs', 'axbuild'] }
+        { k: 'axial', lbl: 'visGrpAxial', subs: ['axial', 'thorax', 'axligs', 'axmus', 'axmquiz', 'axbuild'] }
       ];
       const grpOf = (sub) => (GROUPS.find(g => g.subs.includes(sub)) || GROUPS[0]).k;
       let openGrp = null;
@@ -19398,7 +19398,7 @@
     // Subcostales, the Phrenic nerves and the cervical-plexus twigs are drawn. Same UX as "בנה את הגפה": skeleton → add muscles one by one,
     // nerves / arteries / veins / what passes the diaphragm on demand.
     (function () {
-      (window.__LAZY = window.__LAZY || {})['AX_PACK'] = 'packs/ax_pack.e9cc042ce5.js';
+      (window.__LAZY = window.__LAZY || {})['AX_PACK'] = 'packs/ax_pack.83d1988b11.js';
       const MUSC = [0.80, 0.37, 0.33], SELC = [0.99, 0.70, 0.12], BONEC = [0.90, 0.86, 0.76], NERVE_C = [0.98, 0.84, 0.18], ART_C = [0.86, 0.15, 0.17], VEIN_C = [0.18, 0.36, 0.86], ESO_C = [0.93, 0.62, 0.66];
       // name he, name en, origin, insertion, innervation, action, movement & plane, blood supply
       const T = {
@@ -19842,6 +19842,246 @@
         const _al = applyLanguage; applyLanguage = function () { const r = _al.apply(this, arguments); try { fill(); } catch (e) { } return r; };
         fill(); try { if (window.visGrpPaint) window.visGrpPaint(); } catch (e) { }
       }, 30));
+    })();
+    // ===================== v4.47: "שרירי השלד האקסיאלי" – learning stages (muscle in yellow, origin red, insertion blue) + a quiz =====================
+    // Same format as "שרירי חגורת הכתפיים והזרוע" (topic 'shmus' + ShmQuiz), on the 'ax' pack (Z-Anatomy; origin / insertion areas
+    // computed from the contact of each muscle with its bones; the central tendon is the top of the dome; Subcostales drawn).
+    (function () {
+      const A = window.AXBuild; if (!A || !A.T) return;
+      const T = A.T;
+      try { if (window.PACK_KEYS) window.PACK_KEYS.ax = 'AX_PACK'; } catch (e) { }
+      const _pd = v3PackData;
+      v3PackData = function (name) { return name === 'ax' ? (window.AX_PACK || null) : _pd(name); };
+      Object.assign(V3_VIEWS, { axAntLatR: { dir: [-0.62, -0.78, 0.12], up: [0, 0, 1] }, axPostLatR: { dir: [-0.62, 0.78, 0.15], up: [0, 0, 1] } });
+      Object.assign(V3_VIEW_SHORT, { axAntLatR: { he: 'Anterolateral', ar: 'Anterolateral' }, axPostLatR: { he: 'Posterolateral', ar: 'Posterolateral' } });
+      VIS_TOPICS.push('axmus'); VIS_LIST_TOPICS.push('axmus');
+      const BONES = ['ax_skull', 'ax_spine', 'ax_ribs', 'ax_cc', 'ax_stern', 'ax_clav'];
+      const MUSC = [0.80, 0.37, 0.33], RED = [0.93, 0.22, 0.20], BLUE = [0.22, 0.46, 0.95], BONEC = [0.90, 0.86, 0.76];
+      const ASK = { he: 'מה המבנה המסומן?', ar: 'ما البنية المحددة؟' };
+      const FALLBACK = `<rect x="0" y="0" width="400" height="300" rx="18" fill="#0f172a"/><text x="200" y="150" text-anchor="middle" fill="#94a3b8" font-size="15">תצוגת תלת־ממד</text>`;
+      const W = (m, x) => Object.assign({ whole: true, m: Array.isArray(m) ? m : [m] }, x || {});
+      const EN = (k) => T[k][0];
+      // where each muscle is seen best, and what has to be see-through to show it
+      const VIEW = { rca: 'anterior', rcl: 'anterior', lcap: 'anterior', lcol: 'anterior', scm: 'lateral', sca: 'axAntLatR', scmd: 'lateral', scp: 'axPostLatR',
+        eic: 'lateral', iic: 'lateral', imc: 'lateral', sbc: 'anterior', tth: 'posterior', dia: 'inferior' };
+      const SEE = { iic: ['ax_m_eic'], imc: ['ax_m_eic', 'ax_m_iic'], rca: ['ax_m_lcap'], lcol: ['ax_m_lcap'] };
+      const OV = { o: { dia: 'anterior', tth: 'posterior', sbc: 'anterior' }, i: { dia: 'superior', tth: 'posterior', sbc: 'anterior', scm: 'anterior' } };
+      const musPart = (k) => VP(EN(k), `${T[k][1]} (${EN(k)})`, `${EN(k)}`, [200, 150], {
+        kind: 'muscle', dhe: `Origin: ${T[k][2]}. Insertion: ${T[k][3]}. עצבוב: ${T[k][4]}. פעולה: ${T[k][5]}.`, dar: `Origin: ${T[k][2]}. Insertion: ${T[k][3]}.`,
+        p3: W('ax_m_' + k, { v: VIEW[k], see: SEE[k] || [] }) });
+      const attPart = (k, w) => { const o = w === 'o';
+        return VP(`${EN(k)} – ${o ? 'origin' : 'insertion'}`, `${o ? 'Origin' : 'Insertion'} של ${T[k][1]}`, `${o ? 'Origin' : 'Insertion'} – ${EN(k)}`, [200, 150], {
+          kind: 'attach', noq: true, dhe: `${o ? 'Origin (אדום)' : 'Insertion (כחול)'} של ${T[k][1]} (${EN(k)}): ${o ? T[k][2] : T[k][3]}.`, dar: `${o ? 'Origin' : 'Insertion'} – ${EN(k)}: ${o ? T[k][2] : T[k][3]}.`,
+          p3: W(`ax_${w}_${k}`, { v: (OV[w] && OV[w][k]) || VIEW[k], see: ['ax_m_' + k, ...(SEE[k] || [])] }) }); };
+      const VIEWS = ['anterior', 'posterior', 'lateral', 'medial', 'superior', 'inferior'];
+      const stage = (id, he, ar, keys, d3, att) => {
+        const parts = {}, base = {}, meshes = (d3.bones || BONES).slice();
+        keys.forEach(k => { parts[k] = musPart(k); base['ax_m_' + k] = MUSC; meshes.push('ax_m_' + k); });
+        if (att !== false) keys.forEach(k => ['o', 'i'].forEach(w => { const m = `ax_${w}_${k}`; parts[w + '_' + k] = attPart(k, w); base[m] = w === 'o' ? RED : BLUE; meshes.push(m); }));
+        const C = Object.assign({ pack: 'ax', meshes, base, baseAll: BONEC, pickR: 12, aspect: 0.95, views: VIEWS }, d3); delete C.bones;
+        VIS_DIAGRAMS[id] = { topic: 'axmus', vb: [400, 300], ask: ASK, noPointer: false, title: { he, ar }, svg: FALLBACK, parts, d3: C };
+      };
+      const NOSK = ['ax_spine', 'ax_ribs', 'ax_cc', 'ax_stern', 'ax_clav'];
+      stage('axm_all', 'מבט כללי: שרירי הצוואר ובית החזה', 'نظرة عامة', ['scm', 'sca', 'scmd', 'scp', 'lcap', 'lcol', 'eic', 'dia'], { view: 'anterior', target: [0, 0, 1380], half: 260, ghosts: [] }, false);
+      stage('axm_prev', 'השרירים הפרה־ורטברליים: Longus capitis, Longus colli, Rectus capitis', 'العضلات أمام الفقرية', ['rca', 'rcl', 'lcap', 'lcol'],
+        { view: 'anterior', target: [0, -5, 1500], half: 78, bones: NOSK, ghosts: ['ax_skull'] });
+      stage('axm_scm', 'Sternocleidomastoid', 'القصية الترقوية الخشائية', ['scm'], { view: 'lateral', target: [-20, 5, 1490], half: 100 });
+      stage('axm_scal', 'Scalenes – הסקלנים', 'الأخمعية', ['sca', 'scmd', 'scp'], { view: 'axAntLatR', target: [-30, 5, 1465], half: 72, bones: NOSK, ghosts: ['ax_skull'] });
+      stage('axm_ic', 'השרירים הבין־צלעיים (Intercostals)', 'العضلات الوربية', ['eic', 'iic', 'imc'], { view: 'lateral', target: [-60, -5, 1310], half: 175 });
+      stage('axm_tth', 'Transversus thoracis – מבפנים', 'المستعرضة الصدرية', ['tth'], { view: 'posterior', target: [0, -55, 1290], half: 110, bones: ['ax_cc', 'ax_stern', 'ax_clav'], ghosts: ['ax_spine', 'ax_ribs'] });
+      stage('axm_sbc', 'Subcostales – מבפנים', 'تحت الضلعية', ['sbc'], { view: 'anterior', target: [0, 45, 1150], half: 110, bones: ['ax_spine'], ghosts: ['ax_ribs', 'ax_cc', 'ax_stern'] });
+      stage('axm_dia', 'הסרעפת (Diaphragm)', 'الحجاب الحاجز', ['dia'], { view: 'anterior', target: [0, -5, 1170], half: 150, bones: ['ax_spine'], ghosts: ['ax_ribs', 'ax_cc', 'ax_stern'] });
+      VIS_CHAINS.axmus = [
+        { d: 'axm_all', he: 'מבט כללי', ar: 'نظرة عامة' }, { d: 'axm_prev', he: 'פרה־ורטברליים', ar: 'أمام الفقرية' }, { d: 'axm_scm', he: 'SCM', ar: 'SCM' },
+        { d: 'axm_scal', he: 'Scalenes', ar: 'الأخمعية' }, { d: 'axm_ic', he: 'Intercostals', ar: 'الوربية' }, { d: 'axm_tth', he: 'Transversus thoracis', ar: 'المستعرضة الصدرية' },
+        { d: 'axm_sbc', he: 'Subcostales', ar: 'تحت الضلعية' }, { d: 'axm_dia', he: 'הסרעפת', ar: 'الحجاب الحاجز' }];
+      Object.assign(I18N.he, {
+        visSubAxmus: '💪 שרירי השלד האקסיאלי: Origin ו־Insertion', visSubAxmusDesc: 'שרירי הצוואר הפרה־ורטברליים, SCM, הסקלנים, שרירי דופן בית החזה והסרעפת – כל שריר בצהוב, Origin באדום ו־Insertion בכחול',
+        topicAxmusTitle: 'שרירי השלד האקסיאלי', vexTitleAxmus: '💪 שרירי השלד האקסיאלי (תלת־ממד)',
+        vexHintAxmus: 'השריר המסומן בצהוב. אדום = Origin, כחול = Insertion. לחץ על מספר או על שם כדי לקרוא על השריר – המבט מסתובב ומתקרב אליו. גרירה מסובבת את הדגם.',
+        visSubAxmq: '🎯 חידון שרירי השלד האקסיאלי', visSubAxmqDesc: 'Origin, Insertion, עצבוב ופעולה – שאלות על דגם תלת־ממד וטריוויה'
+      });
+      Object.assign(I18N.ar, {
+        visSubAxmus: '💪 عضلات الهيكل المحوري: المنشأ والارتكاز', visSubAxmusDesc: 'عضلات العنق، الأخمعية، جدار الصدر والحجاب الحاجز',
+        topicAxmusTitle: 'عضلات الهيكل المحوري', vexTitleAxmus: '💪 عضلات الهيكل المحوري (ثلاثي الأبعاد)', vexHintAxmus: 'العضلة بالأصفر، المنشأ بالأحمر والارتكاز بالأزرق.',
+        visSubAxmq: '🎯 اختبار عضلات الهيكل المحوري', visSubAxmqDesc: 'المنشأ والارتكاز والتعصيب والوظيفة'
+      });
+
+      // ---------------- the quiz (same format as "חידון גידים ועצבובים") ----------------
+      // short values for options – one style, no brackets
+      const V = {
+        rca: { o: 'ה־Lateral mass של C1', i: 'עצם העורף – החלק הבזילרי', n: 'ה־Anterior ramus של C1', a: 'כפיפה וכפיפה צידית ב־Atlanto-occipital joint' },
+        rcl: { o: 'ה־Transverse process של C1', i: 'עצם העורף, לטרלית ל־Occipital condyles', n: 'ה־Anterior ramus של C1', a: 'כפיפה וכפיפה צידית ב־Atlanto-occipital joint' },
+        lcap: { o: 'Transverse processes של C3–C6', i: 'עצם העורף – החלק הבזילרי', n: 'ענפים ישירים מהמקלעת הצווארית C1–C3', a: 'כפיפת הראש, והטיה וסיבוב קל לאותו צד' },
+        lcol: { o: 'גופי C5–T3 ו־Transverse processes של C3–C5', i: 'גופי C2–C4, ה־Atlas ו־Transverse processes של C5–C6', n: 'ענפים ישירים מהמקלעת הצווארית C2–C6', a: 'כפיפת עמוד השדרה הצווארי' },
+        scm: { o: 'ה־Mastoid process וה־Superior nuchal line', i: 'ה־Manubrium והשליש המדיאלי של הקלביקולה', n: 'ה־Accessory nerve ו־C2–C3', a: 'כפיפה צידית לאותו צד וסיבוב הפנים לצד הנגדי' },
+        sca: { o: 'Transverse processes של C3–C6', i: 'הצלע הראשונה – ה־Scalene tubercle', n: 'ענפים מהמקלעת הצווארית והברכיאלית C3–C6', a: 'הרמת הצלעות העליונות וכפיפה צידית של הצוואר' },
+        scmd: { o: 'Transverse processes של C3–C7', i: 'הצלע הראשונה, מאחורי החריץ של ה־Subclavian', n: 'ענפים מהמקלעת הצווארית והברכיאלית C3–C6', a: 'הרמת הצלעות העליונות וכפיפה צידית של הצוואר' },
+        scp: { o: 'Transverse processes של C5–C7', i: 'הצלע השנייה – המשטח החיצוני', n: 'ענפים מהמקלעת הצווארית והברכיאלית C3–C6', a: 'הרמת הצלעות העליונות וכפיפה צידית של הצוואר' },
+        eic: { o: 'השוליים התחתונים של הצלע שמעל', i: 'השוליים העליונים של הצלע שמתחת', n: 'Intercostal nerves 1–11', a: 'הרמת הצלעות – שאיפה' },
+        iic: { o: 'השוליים התחתונים של צלע', i: 'השוליים התחתונים של הצלע שמתחת', n: 'Intercostal nerves 1–11', a: 'הורדת הצלעות – נשיפה' },
+        imc: { o: 'השוליים התחתונים של צלע', i: 'השוליים התחתונים של הצלע שמתחת', n: 'Intercostal nerves 1–11', a: 'הורדת הצלעות – נשיפה' },
+        sbc: { o: 'השוליים התחתונים של הצלעות התחתונות', i: 'המשטח הפנימי של צלע שנמצאת 2–3 צלעות מתחת', n: 'Intercostal nerves תחתונים', a: 'הרמת הצלעות – שאיפה' },
+        tth: { o: 'המשטח הפנימי של ה־Sternum וה־Xiphoid', i: 'סחוסי הצלעות 2–6 מבפנים', n: 'Intercostal nerves 2–7', a: 'הורדה קלה של הצלעות – נשיפה' },
+        dia: { o: 'צלעות 7–12, גופי L1–L3 וה־Xiphoid', i: 'ה־Central tendon', n: 'ה־Phrenic nerve משורשי C3–C5', a: 'שריר הנשימה העיקרי – שאיפה' }
+      };
+      const KEYS = Object.keys(V);
+      // groups whose values overlap for a field – never distractors for each other
+      const CONF = {
+        o: [['sca', 'lcap'], ['eic', 'iic', 'imc', 'sbc'], ['rca', 'rcl']], i: [['rca', 'rcl', 'lcap'], ['sca', 'scmd'], ['eic', 'iic', 'imc', 'sbc']],
+        n: [['eic', 'iic', 'imc', 'sbc', 'tth'], ['sca', 'scmd', 'scp'], ['rca', 'rcl', 'lcap', 'lcol']],
+        a: [['eic', 'sbc', 'dia', 'sca', 'scmd', 'scp'], ['iic', 'imc', 'tth'], ['rca', 'rcl', 'lcap', 'lcol'], ['scm', 'sca', 'scmd', 'scp']],
+        m: [['rca', 'rcl'], ['iic', 'imc'], ['eic', 'iic', 'imc'], ['sca', 'scmd', 'scp']] };
+      const conf = (f, a, b) => (CONF[f] || []).some(g => g.includes(a) && g.includes(b));
+      const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      const pick = (a) => a[Math.floor(Math.random() * a.length)];
+      const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const L = (he, ar) => GameState.lang === 'ar' ? ar : he;
+      function distract(k, f) {
+        const right = V[k][f], seen = new Set([right]), out = [];
+        for (const o of shuffle(KEYS)) { if (o === k || conf(f, k, o)) continue; const v = V[o][f]; if (!seen.has(v)) { seen.add(v); out.push(v); } if (out.length === 3) break; }
+        return out;
+      }
+      const FQ = { o: 'מה ה־Origin של השריר המסומן בצהוב?', i: 'לאן מתחבר (Insertion) השריר המסומן בצהוב?', n: 'איזה עצב מעצבב את השריר המסומן בצהוב?', a: 'מה הפעולה של השריר המסומן בצהוב?' };
+      const FT = { o: (n) => `מאיפה יוצא (Origin) ה־${n}?`, i: (n) => `לאן מתחבר (Insertion) ה־${n}?`, n: (n) => `מה העצבוב של ה־${n}?`, a: (n) => `מה הפעולה של ה־${n}?` };
+      const qMuscle3D = (k, f) => ({ k, kind: '3d', scene: { muscle: k }, q: FQ[f], opts: shuffle([V[k][f], ...distract(k, f)]), right: V[k][f] });
+      const qText = (k, f) => ({ k, kind: 'text', q: FT[f](EN(k)), opts: shuffle([V[k][f], ...distract(k, f)]), right: V[k][f] });
+      function qPatch3D(k, w) {
+        const name = EN(k), seen = new Set([name]), ds = [];
+        for (const o of shuffle(KEYS)) { if (o === k || conf(w, k, o) || conf('m', k, o)) continue; const n = EN(o); if (seen.has(n)) continue; seen.add(n); ds.push(n); if (ds.length === 3) break; }
+        return { k, kind: '3d', scene: { patch: `ax_${w}_${k}`, col: w === 'o' ? RED : BLUE, w }, q: w === 'o' ? 'איזה שריר יוצא (Origin) מהאזור המסומן באדום?' : 'איזה שריר מתחבר (Insertion) באזור המסומן בכחול?',
+          opts: shuffle([name, ...ds]), right: name, ltr: true };
+      }
+      function qNerveToMuscle(k) {
+        const n = V[k].n, name = EN(k), seen = new Set([name]), ds = [];
+        for (const o of shuffle(KEYS)) { if (V[o].n === n || conf('n', k, o)) continue; const g = EN(o); if (seen.has(g)) continue; seen.add(g); ds.push(g); if (ds.length === 3) break; }
+        return { k, kind: 'text', q: `איזה מהשרירים הבאים מעוצבב על ידי ${n}?`, opts: shuffle([name, ...ds]), right: name, ltr: true };
+      }
+      const N_Q = 15;
+      function buildRound() {
+        const qs = [], used = new Set();
+        const makers = [
+          () => qMuscle3D(pick(KEYS), pick(['o', 'i', 'n', 'a'])),
+          () => qMuscle3D(pick(KEYS), pick(['o', 'i', 'n'])),
+          () => qPatch3D(pick(KEYS), 'o'), () => qPatch3D(pick(KEYS.filter(k => k !== 'dia')), 'i'),
+          () => qText(pick(KEYS), pick(['o', 'i', 'n', 'a'])), () => qNerveToMuscle(pick(KEYS))];
+        let guard = 0;
+        while (qs.length < N_Q && guard++ < 500) {
+          const q = makers[Math.floor(Math.random() * makers.length)]();
+          if (!q || q.opts.length < 4) continue;
+          const sig = q.q + '|' + q.right; if (used.has(sig)) continue; used.add(sig); qs.push(q);
+        }
+        return shuffle(qs);
+      }
+      const explain = (k) => `${EN(k)} · ${T[k][1]}: Origin – ${T[k][2]}. Insertion – ${T[k][3]}. עצבוב – ${T[k][4]}. פעולה – ${T[k][5]}.`;
+      const Q = { on: false, qs: [], i: 0, score: 0, picked: null, wrong: [] };
+      // a 3D scene per question: one muscle (yellow) or one attachment area (red / blue), framed on it
+      const FR = { rca: [[0, -5, 1535], 45], rcl: [[0, 0, 1540], 50], lcap: [[0, -5, 1510], 70], lcol: [[0, -5, 1480], 85], scm: [[-20, 5, 1490], 100], sca: [[-30, 5, 1465], 70],
+        scmd: [[-30, 10, 1470], 75], scp: [[-35, 15, 1460], 70], eic: [[-60, -5, 1310], 175], iic: [[-60, -5, 1310], 175], imc: [[-60, -5, 1310], 175], sbc: [[0, 45, 1150], 110], tth: [[0, -55, 1290], 110], dia: [[0, -5, 1170], 150] };
+      const INNER = { tth: { bones: ['ax_cc', 'ax_stern', 'ax_clav'], ghosts: ['ax_spine', 'ax_ribs'] }, sbc: { bones: ['ax_spine'], ghosts: ['ax_ribs', 'ax_cc', 'ax_stern'] },
+        dia: { bones: ['ax_spine'], ghosts: ['ax_ribs', 'ax_cc', 'ax_stern'] }, rca: { bones: NOSK, ghosts: ['ax_skull'] }, rcl: { bones: NOSK, ghosts: ['ax_skull'] }, lcap: { bones: NOSK, ghosts: ['ax_skull'] }, lcol: { bones: NOSK, ghosts: ['ax_skull'] } };
+      let MQ = 0;
+      function mountScene(q, withMuscle) {
+        const box = document.getElementById('axqStageBox'), el = document.getElementById('axqStage'); if (!el) return;
+        if (q.kind !== '3d') { box.classList.add('hidden'); return; }
+        box.classList.remove('hidden');
+        const k = q.k, inn = INNER[k] || {}, fr = FR[k], meshes = (inn.bones || BONES).slice(), base = {};
+        let view = VIEW[k], target = fr[0], half = fr[1];
+        if (q.scene.muscle || withMuscle) { meshes.push('ax_m_' + k); base['ax_m_' + k] = [0.99, 0.80, 0.16]; }
+        if (q.scene.patch) { meshes.push(q.scene.patch); base[q.scene.patch] = q.scene.col; view = (OV[q.scene.w] && OV[q.scene.w][k]) || VIEW[k];
+          const g = V3.geo && V3.geo[q.scene.patch]; if (g && g.g.boundingBox) { const b = g.g.boundingBox, s = new THREE.Vector3(); b.getSize(s); target = g.c; half = Math.max(40, Math.min(190, s.length() * 0.75)); } }
+        const id = 'axm_quiz_' + (++MQ % 4);
+        VIS_DIAGRAMS[id] = { topic: 'axmus_quiz', vb: [400, 300], ask: { he: '', ar: '' }, title: { he: 'חידון', ar: 'اختبار' }, svg: '', parts: {},
+          d3: { pack: 'ax', meshes, ghosts: inn.ghosts || [], base, baseAll: BONEC, pickR: 1, aspect: 0.95, view, views: VIEWS, target, half } };
+        visMount(el, id, { hotspots: false });
+      }
+      function screenEl() {
+        let s = document.getElementById('axQuiz'); if (s) return s;
+        s = document.createElement('section'); s.id = 'axQuiz'; s.className = 'hidden space-y-3 max-w-5xl mx-auto w-full';
+        const game = document.getElementById('gameScreen'); game.parentNode.insertBefore(s, game.nextSibling); return s;
+      }
+      async function open() {
+        Q.on = true; Q.i = 0; Q.score = 0; Q.picked = null; Q.wrong = [];
+        document.querySelectorAll('section').forEach(sec => { if (sec.id && sec.id !== 'axQuiz' && !sec.classList.contains('hidden') && (/Screen$/.test(sec.id) || sec.id === 'shmQuiz')) { sec.dataset.axqHid = '1'; sec.classList.add('hidden'); } });
+        const s = screenEl(); s.classList.remove('hidden');
+        s.innerHTML = `<div class="p-3 sm:p-4 rounded-2xl glass-card relative"><button type="button" class="modal-close-x" id="axqClose" aria-label="close">✕</button>
+            <div class="ps-12"><div class="text-[11px] font-bold text-amber-300">💪 ${esc(L('שרירי השלד האקסיאלי', 'عضلات الهيكل المحوري'))}</div><h2 class="text-lg sm:text-2xl font-black text-white">🎯 ${esc(L('חידון: Origin, Insertion, עצבוב ופעולה', 'اختبار: المنشأ والارتكاز والتعصيب والوظيفة'))}</h2></div></div>
+          <div id="axqStageBox" class="rounded-2xl overflow-hidden glass-card"><div id="axqStage" style="min-height:46vh"></div></div>
+          <div id="axqCard" class="p-3 sm:p-4 rounded-2xl glass-card border border-amber-500/30"><div class="text-slate-300 text-sm">⏳ ${esc(L('טוען את הדגם…', 'جارٍ التحميل…'))}</div></div>`;
+        document.getElementById('axqClose').onclick = close;
+        window.scrollTo({ top: 0 });
+        try { await LazyPack.need('AX_PACK'); await v3LoadFor({ pack: 'ax' }); } catch (e) { console.warn(e); }
+        if (!Q.on) return;
+        Q.qs = buildRound(); show();
+      }
+      function close() {
+        Q.on = false; screenEl().classList.add('hidden'); screenEl().innerHTML = '';
+        document.querySelectorAll('section[data-axq-hid]').forEach(sec => { sec.classList.remove('hidden'); delete sec.dataset.axqHid; });
+        if (typeof renderVisualExplore === 'function' && VisExplore && VisExplore.topic === 'axmus') { try { renderVisualExplore(); } catch (e) { } }
+      }
+      function show() {
+        const card = document.getElementById('axqCard'); if (!card) return;
+        if (Q.i >= Q.qs.length) return finish();
+        const q = Q.qs[Q.i]; Q.picked = null; mountScene(q);
+        card.innerHTML = `<div class="flex items-center justify-between text-xs text-slate-400 mb-2"><span>${esc(L('שאלה', 'سؤال'))} <b class="text-amber-300">${Q.i + 1}</b> / ${Q.qs.length}</span><span>✔ <b class="text-emerald-300">${Q.score}</b></span></div>
+          <div class="text-base sm:text-xl font-black text-white mb-3">${esc(q.q)}</div>
+          <div class="grid gap-2">${q.opts.map((o, i) => `<button type="button" data-i="${i}" class="axq-opt text-start px-4 py-3 rounded-xl border border-slate-700 bg-slate-900/70 text-slate-100 font-bold hover:border-amber-400"><span class="text-amber-300 me-2">${'ABCD'[i]}</span><bdi dir="${q.ltr ? 'ltr' : 'rtl'}">${esc(o)}</bdi></button>`).join('')}</div>
+          <div id="axqFb" class="mt-3"></div>`;
+        card.querySelectorAll('.axq-opt').forEach(b => b.onclick = () => choose(+b.dataset.i));
+      }
+      function choose(i) {
+        if (Q.picked !== null) return; Q.picked = i;
+        const q = Q.qs[Q.i], ok = q.opts[i] === q.right, card = document.getElementById('axqCard');
+        if (ok) Q.score++; else Q.wrong.push(q.k);
+        card.querySelectorAll('.axq-opt').forEach((b, j) => { const good = q.opts[j] === q.right;
+          if (good) { b.style.borderColor = '#10b981'; b.style.background = 'rgba(6,78,59,.55)'; } else if (j === i) { b.style.borderColor = '#ef4444'; b.style.background = 'rgba(127,29,29,.5)'; } b.disabled = true; });
+        document.getElementById('axqFb').innerHTML = `<div class="p-3 rounded-xl ${ok ? 'bg-emerald-950/60 border border-emerald-700' : 'bg-rose-950/50 border border-rose-800'}">
+            <div class="font-black ${ok ? 'text-emerald-300' : 'text-rose-300'}">${ok ? '✔ ' + esc(L('נכון!', 'صحيح!')) : '✘ ' + esc(L('לא נכון', 'غير صحيح'))}</div>
+            <div class="text-sm text-slate-200 mt-1 leading-relaxed">${esc(explain(q.k))}</div></div>
+          <button type="button" id="axqNext" class="mt-3 px-5 py-2.5 rounded-xl font-black text-sm" style="background:#f59e0b;color:#1c1917">${esc(Q.i === Q.qs.length - 1 ? L('סיום', 'إنهاء') : L('לשאלה הבאה ⬅️', 'السؤال التالي ⬅️'))}</button>`;
+        document.getElementById('axqNext').onclick = () => { Q.i++; show(); };
+        if (q.kind === '3d' && q.scene.patch) mountScene(q, true);   // the muscle of the lit area appears after answering
+      }
+      function finish() {
+        document.getElementById('axqStageBox').classList.add('hidden');
+        const n = Q.qs.length, pct = Math.round(Q.score / n * 100), weak = [...new Set(Q.wrong)].map(EN);
+        document.getElementById('axqCard').innerHTML = `<div class="text-center space-y-2"><div class="text-3xl">${pct >= 86 ? '🏆' : pct >= 60 ? '💪' : '📚'}</div>
+          <div class="text-lg font-black text-white">${esc(L('סיימת את החידון', 'أنهيت الاختبار'))}: <span class="text-amber-300">${Q.score} / ${n}</span> (${pct}%)</div>
+          ${weak.length ? `<div class="text-sm text-slate-300">${esc(L('כדאי לחזור על', 'يستحسن مراجعة'))}: <span dir="ltr">${esc(weak.join(' · '))}</span></div>` : ''}
+          <button type="button" id="axqAgain" class="px-5 py-2.5 rounded-xl font-black text-sm" style="background:#f59e0b;color:#1c1917">🔁 ${esc(L('חידון חדש', 'اختبار جديد'))}</button></div>`;
+        document.getElementById('axqAgain').onclick = open;
+      }
+      window.AXQuiz = { open, close, Q, buildRound, V, CONF };
+      // launch chips in the learning screen
+      setTimeout(() => {
+        if (typeof renderVisualExplore !== 'function') return;
+        const _r = renderVisualExplore;
+        renderVisualExplore = function () {
+          const v = _r.apply(this, arguments);
+          try { if (VisExplore.topic === 'axmus') { const nav = document.getElementById('vexNav');
+            if (nav && !nav.querySelector('#axqBtn')) {
+              const b = document.createElement('button'); b.type = 'button'; b.id = 'axqBtn'; b.className = 'vex-chip'; b.style.cssText = 'border-color:#38bdf8;background:#082f49;color:#e0f2fe;font-weight:800';
+              b.textContent = L('🎯 חידון גידים ועצבובים', '🎯 اختبار الأوتار والتعصيب'); b.onclick = open; nav.appendChild(b);
+              const g = document.createElement('button'); g.type = 'button'; g.className = 'vex-chip'; g.style.cssText = 'border-color:#f59e0b;background:#422006;color:#fde68a;font-weight:800';
+              g.textContent = L('🧩 בנה את השלד האקסיאלי', '🧩 ركّب الهيكل المحوري'); g.onclick = () => A.open(); nav.appendChild(g); } } } catch (e) { }
+          return v;
+        };
+      }, 0);
+      // buttons in the axial group: the learning mode and the quiz
+      document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+        const sel = document.getElementById('visSubSelector'); if (!sel || document.getElementById('visSubAxmusBtn')) return;
+        const mk = (id, sub, onClick) => { const b = document.createElement('button'); b.type = 'button'; b.id = id; b.setAttribute('data-vis-sub', sub);
+          b.className = 'vis-sub-btn p-3 rounded-xl border-2 text-start transition border-slate-700 bg-slate-900/60';
+          b.innerHTML = `<div class="text-sm font-extrabold text-white" id="${id}L"></div><div class="text-[11px] text-slate-300 mt-0.5" id="${id}D"></div>`;
+          b.addEventListener('click', (e) => { e.stopPropagation(); onClick(); }); return b; };
+        const mb = mk('visSubAxmusBtn', 'axmus', () => selectTopic('axmus')), qb = mk('visSubAxmqBtn', 'axmquiz', () => open());
+        const after = document.getElementById('visSubAxligsBtn') || document.getElementById('visSubThoraxBtn');
+        if (after && after.parentNode === sel) { after.after(mb); mb.after(qb); } else { sel.appendChild(mb); sel.appendChild(qb); }
+        const fill = () => { const d = I18N[GameState.lang] || I18N.he; [['visSubAxmusBtn', 'visSubAxmus'], ['visSubAxmqBtn', 'visSubAxmq']].forEach(([id, k]) => {
+          const l = document.getElementById(id + 'L'), dd = document.getElementById(id + 'D'); if (l) l.textContent = d[k]; if (dd) dd.textContent = d[k + 'Desc']; }); };
+        const _al = applyLanguage; applyLanguage = function () { const r = _al.apply(this, arguments); try { fill(); } catch (e) { } return r; };
+        fill(); try { if (window.visGrpPaint) window.visGrpPaint(); } catch (e) { }
+      }, 40));
     })();
     // ===================== v4.23: "build the limb" – contract a muscle / movement mode / movement quiz =====================
     // Real 3D motion: the bones of the girdle, arm and forearm turn about their joints; every built muscle is skinned
@@ -22529,7 +22769,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1796648075';
+      const BUILD = '1796648604';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
@@ -27815,6 +28055,7 @@
         case 'ulnv': return { icon: '⚡', title: d.topicUlnvTitle };
         case 'thorax': return { icon: '🫁', title: d.topicThoraxTitle };
         case 'axligs': return { icon: '🎗️', title: d.topicAxligsTitle };
+        case 'axmus': return { icon: '💪', title: d.topicAxmusTitle };
         case 'motion': return { icon: '🤸', title: d.topicMotionTitle };
         case 'transport': return { icon: '🧫', title: GameState.lang === 'ar' ? 'فسيولوجيا بصرية – نقل المواد عبر الغشاء' : 'פיזיולוגיה חזותית – מעבר חומרים דרך הממברנה' };
         default: return { icon: '🔬', title: topic };
