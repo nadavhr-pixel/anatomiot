@@ -14653,6 +14653,10 @@
       if (!LBG.auth || !window.firebase) { showToast(lbT('onlySite'), 'info'); return; }
       const prov = new firebase.auth.GoogleAuthProvider();
       prov.setCustomParameters({ prompt: 'select_account' });
+      // v4.46: an app on the iPhone / iPad home screen opens pop-ups in Safari, outside the app – it signs in by redirect instead
+      // (the auth helper is self-hosted on nadavhr-pixel.github.io, the same site as the game, so the redirect result is not blocked)
+      const standalone = window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+      if (standalone) { LBG.auth.signInWithRedirect(prov).catch(lbAuthError); return; }
       LBG.auth.signInWithPopup(prov).then(() => { safeSetStorage('anatomy_trivia_guest', null); location.reload(); }).catch(e => {
         const c = e && e.code;
         if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') return;
@@ -26966,7 +26970,7 @@
         await lbLoadScript(V + 'firebase-app.js', 8000);
         await Promise.all([lbLoadScript(V + 'firebase-auth.js', 8000), lbLoadScript(V + 'firebase-firestore.js', 8000)]);
         if (FBH) await lbLoadScript('/__/firebase/init.js', 8000);
-        else if (window.firebase && !firebase.apps.length) firebase.initializeApp({"apiKey": "AIzaSyAvXJQAB55zPY4yMMONWVzgUF4OXbY5h_s", "authDomain": "who-likes-phisiology.firebaseapp.com", "projectId": "who-likes-phisiology", "storageBucket": "who-likes-phisiology.firebasestorage.app", "messagingSenderId": "679189701338", "appId": "1:679189701338:web:6e46c2eef538ffba35fbe3"});
+        else if (window.firebase && !firebase.apps.length) firebase.initializeApp({"apiKey": "AIzaSyAvXJQAB55zPY4yMMONWVzgUF4OXbY5h_s", "authDomain": (location.hostname === "nadavhr-pixel.github.io" ? "nadavhr-pixel.github.io" : "who-likes-phisiology.firebaseapp.com"), "projectId": "who-likes-phisiology", "storageBucket": "who-likes-phisiology.firebasestorage.app", "messagingSenderId": "679189701338", "appId": "1:679189701338:web:6e46c2eef538ffba35fbe3"});
         if (!window.firebase || !firebase.apps || !firebase.apps.length) return null;
         const auth = firebase.auth(); LBG.auth = auth;
         try { await lbWithTimeout(auth.getRedirectResult(), 8000); } catch (e) { if (e && e.code && e.code !== 'timeout') lbAuthError(e); }
