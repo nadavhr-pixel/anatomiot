@@ -19377,7 +19377,7 @@
           'דו־צדדי: כפיפה ב־Atlanto-occipital joint. חד־צדדי: כפיפה צידית ב־Atlanto-occipital joint', 'כפיפה – מישור סגיטלי · כפיפה צידית – מישור פרונטלי', 'ענפים של ה־Vertebral artery'],
         lcap: ['Longus capitis', 'השריר הארוך של הראש', 'ה־Transverse processes של C3–C6 (Anterior tubercles)', 'עצם העורף – החלק הבזילרי', 'ענפים ישירים מהמקלעת הצווארית (C1–C3)',
           'דו־צדדי: כפיפת הראש. חד־צדדי: הטיה וסיבוב קל של הראש לאותו צד', 'כפיפה – מישור סגיטלי · הטיה – מישור פרונטלי · סיבוב – מישור טרנסברסלי', 'ענפים של ה־Vertebral artery וה־Ascending cervical artery'],
-        lcol: ['Longus colli (cervicis)', 'השריר הארוך של הצוואר', 'Vertical part: גופי C5–T3 · Superior oblique: Transverse processes של C3–C5 · Inferior oblique: גופי T1–T3',
+        lcol: ['Longus colli / cervicis', 'השריר הארוך של הצוואר', 'Vertical part: גופי C5–T3 · Superior oblique: Transverse processes של C3–C5 · Inferior oblique: גופי T1–T3',
           'Vertical part: גופי C2–C4 · Superior oblique: Anterior tubercle של C1 · Inferior oblique: Transverse processes של C5–C6', 'ענפים ישירים מהמקלעת הצווארית (C2–C6)',
           'דו־צדדי: כפיפת עמוד השדרה הצווארי. חד־צדדי: הטיה וסיבוב של עמוד השדרה הצווארי לאותו צד', 'כפיפה – מישור סגיטלי · הטיה – מישור פרונטלי · סיבוב – מישור טרנסברסלי', 'ענפים של ה־Vertebral artery וה־Ascending cervical artery'],
         scm: ['Sternocleidomastoid', 'השריר החזי־בריחי־פטמתי', 'המשטח הלטרלי של ה־Mastoid process והחצי הלטרלי של ה־Superior nuchal line',
@@ -19470,7 +19470,7 @@
       const layerOn = (id) => Object.keys(LAYERS).some(l => B.layers[l] && LAYERS[l].includes(id));
       async function open() {
         if (!window.Mini3D || !Mini3D.ok()) { alert('3D לא נתמך במכשיר הזה'); return; }
-        B.on = true; B.shown = []; B.sel = null; B.layers = { nerve: false, art: false, vein: false, hiatus: false }; B.ghost = false; B.skull = 0;
+        B.on = true; B.shown = []; B.sel = null; B.layers = { nerve: false, art: false, vein: false, hiatus: false }; B.ghost = false; B.skull = 0; resetMove();
         hideOthers();
         const s = screen(); s.classList.remove('hidden');
         s.innerHTML = `<div class="p-3 sm:p-4 rounded-2xl glass-card relative"><button type="button" class="modal-close-x" id="axbClose" aria-label="close">✕</button>
@@ -19491,6 +19491,7 @@
             </div>
             <div id="axbHi" class="hidden p-3 rounded-xl bg-rose-950/30 border border-rose-700/50 text-[12.5px] text-slate-200 leading-relaxed"></div>
             <div id="axbInfo" class="p-3 rounded-xl bg-slate-950/60 border border-slate-800 text-[13px] text-slate-200 leading-relaxed"></div>
+            <div id="axbMove" class="p-3 rounded-xl bg-slate-950/40 border border-cyan-900/60"></div>
             <div id="axbList" class="space-y-2"></div>
             <div class="text-[10.5px] text-slate-500">דגמים: Z-Anatomy (CC BY-SA 4.0), מבוסס על BodyParts3D © DBCLS. ה־Subcostales, העצב הפרני וענפי המקלעת הצווארית משורטטים.</div>
           </div>`;
@@ -19505,7 +19506,7 @@
           if (v === 'ghost') { B.ghost = !B.ghost; applyGhost(); return; }
           if (v === 'skull') { B.skull = ((B.skull || 0) + 1) % 3; applySkull(); return; }
           if (v === 'home') B.S.fly(Object.assign({}, HOME, VIEWS.anterior)); else B.S.fly(VIEWS[v]); };
-        paintLayers(); paintList(); info();
+        paintLayers(); paintList(); info(); paintMove();
         document.getElementById('axbAdd').onclick = () => { const k = SEQ.find(k => !B.shown.includes(k)); if (k) addMuscle(k, true); };
         document.getElementById('axbUndo').onclick = () => { const k = B.shown[B.shown.length - 1]; if (k) removeMuscle(k); };
         document.getElementById('axbAll').onclick = () => { SEQ.forEach((k, i) => { if (!B.shown.includes(k)) setTimeout(() => addMuscle(k, false), i * 40); }); };
@@ -19519,7 +19520,7 @@
         } catch (e) { console.warn(e); const l = document.getElementById('axbLoad'); if (l) l.textContent = '⚠️ לא הצלחנו לטעון את הדגם'; }
       }
       function close() {
-        B.on = false; if (B.S) { B.S.dispose(); B.S = null; }
+        resetMove(); B.on = false; if (B.S) { B.S.dispose(); B.S = null; }
         screen().classList.add('hidden'); screen().innerHTML = '';
         document.querySelectorAll('section[data-axb-hid]').forEach(sec => { sec.classList.remove('hidden'); delete sec.dataset.axbHid; });
       }
@@ -19552,6 +19553,7 @@
       }
       async function addMuscle(k, focus) {
         if (!B.S || B.shown.includes(k)) return;
+        if (MU.move || Object.keys(MU.pose).length) { await rest(true); resetMove(); }
         B.shown.push(k); const id = 'ax_m_' + k;
         const o = await B.S.add(id, id, { color: [0.99, 0.72, 0.25], opacity: 0, info: k, order: 2 });
         if (!o || !B.on) return;
@@ -19560,7 +19562,8 @@
         if (focus) select(k); else paintList();
       }
       function removeMuscle(k, quiet) {
-        if (!B.S) return; B.shown = B.shown.filter(x => x !== k);
+        if (!B.S) return; if (MU.move || Object.keys(MU.pose).length) { rest(true); resetMove(); }
+        B.shown = B.shown.filter(x => x !== k);
         const id = 'ax_m_' + k; B.S.fade(id, 0, 300); setTimeout(() => { if (B.S && !B.shown.includes(k)) B.S.remove(id); }, 340);
         if (B.sel === k) B.sel = B.shown[B.shown.length - 1] || null;
         if (!quiet) { refresh(); info(); paintList(); }
@@ -19570,10 +19573,10 @@
         if (prev && B.S && B.S.get('ax_m_' + prev)) B.S.setColor('ax_m_' + prev, MUSC);
         if (k && B.S && B.S.get('ax_m_' + k)) B.S.setColor('ax_m_' + k, SELC);
         if (B.ghost) applyGhost();
-        refresh(); info(); paintList();
+        refresh(); info(); paintList(); paintMove();
       }
       async function toggleLayer(l) {
-        if (!B.S) return; B.layers[l] = !B.layers[l]; paintLayers();
+        if (!B.S) return; if (MU.move) await rest(true); B.layers[l] = !B.layers[l]; paintLayers();
         const all = [...new Set(Object.values(LAYERS).flat())];
         await Promise.all(all.filter(m => layerOn(m) && !B.S.get(m)).map(m => B.S.add(m, m, { color: colOf(m), info: m, order: 3, opacity: 0 })));
         all.forEach(m => { const o = B.S.get(m); if (!o) return; const want = layerOn(m) ? 1 : 0; if ((o.visible ? o.material.opacity : 0) !== want) B.S.fade(m, want, 350); });
@@ -19605,7 +19608,11 @@
         if (extraHtml) { el.innerHTML = extraHtml; return; }
         if (!B.sel) { el.innerHTML = B.shown.length ? 'לחץ על שריר ברשימה או על הדגם כדי לראות עליו פרטים.' : '🦴 השלד מוכן. לחץ על <b>➕ הוסף את השריר הבא</b> כדי להתחיל להרכיב, או בחר שריר מהרשימה. גרירה מסובבת את הדגם, צביטה/גלגלת מקרבת.'; return; }
         const r = T[B.sel], anyL = B.layers.nerve || B.layers.art || B.layers.vein;
-        const row = (c, l, v) => `<div><bdi dir="rtl" class="${c} font-extrabold">${l}:</bdi> <bdi dir="rtl">${esc(v)}</bdi></div>`;
+        // a value with several parts ("Vertical part: … · Superior oblique: …") is shown as a list – one part per line, the English label first
+        const part = (x) => { const m = /^([A-Za-z][A-Za-z &()\/-]*?):\s*(.+)$/.exec(x.trim()); return m ? `<bdi dir="ltr" class="font-bold text-slate-100">${esc(m[1])}</bdi>: <bdi dir="rtl">${esc(m[2])}</bdi>` : `<bdi dir="rtl">${esc(x.trim())}</bdi>`; };
+        const row = (c, l, v) => { const ps = String(v).split(' · ');
+          return ps.length < 2 ? `<div><bdi dir="rtl" class="${c} font-extrabold">${l}:</bdi> <bdi dir="rtl">${esc(v)}</bdi></div>`
+            : `<div><bdi dir="rtl" class="${c} font-extrabold">${l}:</bdi><ul class="list-disc ps-5 mt-0.5 space-y-0.5">${ps.map(x => `<li>${part(x)}</li>`).join('')}</ul></div>`; };
         el.innerHTML = `<div class="font-black text-amber-200 text-[15px]"><bdi dir="rtl">${esc(r[1])}</bdi> <bdi dir="ltr" class="text-slate-400 font-bold">(${esc(r[0])})</bdi></div>
           <div class="mt-1 space-y-0.5">${row('text-red-300', 'מוצא (Origin)', r[2])}${row('text-blue-300', 'היאחזות (Insertion)', r[3])}${row('text-yellow-300', 'עצבוב', r[4])}
           ${row('text-emerald-300', 'פעולה', r[5])}${row('text-teal-300', 'תנועה ומישור', r[6])}${row('text-rose-300', 'אספקת דם', r[7])}</div>
@@ -19623,7 +19630,173 @@
         } else { tag.classList.add('hidden'); return; }
         tag.style.left = xy[0] + 'px'; tag.style.top = xy[1] + 'px'; tag.classList.remove('hidden');
       }
-      window.AXBuild = { open, close, B, T, ORDER, NERV };
+      // ---------------- v4.45: movement mode – the neck bends / turns, the ribs rise and fall, the diaphragm flattens.
+      // A deformation field (no rigging in the model): the neck rotates about C7/T1 with a weight that grows from C7 (0) to C1 (1);
+      // the head also turns about the atlanto-occipital joint; the rib cage turns about a transverse axis at the costovertebral joints
+      // (pump handle); the dome of the diaphragm flattens. Muscles follow the field, so they shorten / stretch with the bones.
+      const MCOL = { A: [1.0, 0.86, 0.12], S: [0.72, 0.52, 0.04] };
+      const MROLE = { A: 'אגוניסט (Agonist)', S: 'סינרגיסט (Synergist)' };
+      const NECKJ = 'עמוד השדרה הצווארי', AOJ = 'מפרק ה־Atlanto-occipital', AAJ = 'מפרק ה־Atlanto-axial', RIBJ = 'מפרקי הצלעות (Costovertebral)';
+      const MOVES = [
+        { id: 'headFlex', g: 'ראש וצוואר', he: 'כפיפת הראש ב־Atlanto-occipital joint', j: AOJ, plane: 'סגיטלי', axis: 'פרונטלי (מדיאו־לטרלי)', s: {}, e: { ao: 20 }, cam: 'lat',
+          d: 'הראש מהנהן קדימה על ה־Atlas – הסנטר יורד, בלי שהצוואר כולו מתכופף.', A: ['rca', 'rcl', 'lcap'], S: [] },
+        { id: 'aaExt', g: 'ראש וצוואר', he: 'יישור הראש ב־Atlanto-axial joint', j: AAJ, plane: 'סגיטלי', axis: 'פרונטלי (מדיאו־לטרלי)', s: {}, e: { ao: -16, nf: 6 }, cam: 'lat',
+          d: 'הראש נוטה לאחור והסנטר עולה, בזמן שהחוליות הצוואריות התחתונות נשארות כפופות מעט – כך פועל ה־SCM הדו־צדדי.', A: ['scm'], S: [] },
+        { id: 'neckFlex', g: 'ראש וצוואר', he: 'כפיפת עמוד השדרה הצווארי', j: NECKJ, plane: 'סגיטלי', axis: 'פרונטלי (מדיאו־לטרלי)', s: {}, e: { nf: 34, ao: 6 }, cam: 'lat',
+          d: 'הצוואר מתכופף קדימה והסנטר מתקרב ל־Manubrium (פעולה דו־צדדית).', A: ['lcol', 'scm'], S: ['lcap', 'sca', 'scmd', 'scp'] },
+        { id: 'latFlex', g: 'ראש וצוואר', he: 'כפיפה צידית של הצוואר לאותו צד', j: NECKJ, plane: 'פרונטלי', axis: 'סגיטלי (קדמי־אחורי)', s: {}, e: { lf: 26 }, cam: 'ant',
+          d: 'האוזן מתקרבת לכתף באותו צד (פעולה חד־צדדית – בדגם: השרירים של הצד הימני).', A: ['scm', 'sca', 'scmd', 'scp'], S: ['lcol', 'lcap', 'rca', 'rcl'] },
+        { id: 'rot', g: 'ראש וצוואר', he: 'סיבוב הראש והצוואר', j: NECKJ, plane: 'טרנסוורסלי', axis: 'אורכי (אנכי)', s: {}, e: { ro: 50 }, cam: 'top',
+          d: 'הפנים מסתובבות הצידה. ה־SCM מסובב את הפנים לצד הנגדי (ה־SCM הימני – שמאלה), וה־Longus capitis / colli מסייעים בסיבוב לאותו צד.', A: ['scm'], S: ['lcap', 'lcol'] },
+        { id: 'inspir', g: 'נשימה', he: 'הרמת הצלעות – שאיפה (Inspiration)', j: RIBJ, plane: 'סגיטלי', axis: 'פרונטלי (דרך מפרקי הצלעות)', s: {}, e: { rib: 7, dia: 1 }, cam: 'chest',
+          d: 'הסרעפת מתכווצת ומשטיחה את הכיפה, והצלעות עולות – חלל בית החזה גדל והאוויר נכנס.', A: ['dia', 'eic', 'sbc', 'sca', 'scmd', 'scp'], S: [] },
+        { id: 'expir', g: 'נשימה', he: 'הורדת הצלעות – נשיפה (Expiration)', j: RIBJ, plane: 'סגיטלי', axis: 'פרונטלי (דרך מפרקי הצלעות)', s: {}, e: { rib: -5, dia: -0.25 }, cam: 'chest',
+          d: 'הצלעות יורדות והסרעפת חוזרת למעלה – חלל בית החזה קטן והאוויר יוצא.', A: ['iic', 'imc', 'tth'], S: [] }
+      ];
+      const MV = {}; MOVES.forEach(m => MV[m.id] = m);
+      const roleOf = (m, k) => ['A', 'S'].find(r => (m[r] || []).includes(k)) || null;
+      const CAMS = { lat: { target: [0, 10, 1490], dist: 640, yaw: -Math.PI / 2, pitch: 0.06 }, ant: { target: [0, 0, 1480], dist: 680, yaw: 0, pitch: 0.06 },
+        top: { target: [0, 0, 1500], dist: 700, yaw: 0.25, pitch: 0.9 }, chest: { target: [0, 0, 1290], dist: 1050, yaw: -0.75, pitch: 0.06 } };
+      const CAGE = { ax_ribs: 1, ax_cc: 1, ax_stern: 1 }, THX = { eic: 1, iic: 1, imc: 1, sbc: 1, tth: 1, dia: 1 }, LOWN = { sca: 1, scmd: 1, scp: 1, scm: 1 };
+      const MU = { move: null, pose: {}, anim: null, sk: {}, hid: [], op: null, focus: null };
+      const sm = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+      function prepObj(id, obj) {
+        if (MU.sk[id] && MU.sk[id].obj === obj) return MU.sk[id];
+        const g = obj.geometry.clone(); obj.geometry = g;
+        const rest = new Float32Array(g.attributes.position.array), n = rest.length / 3;
+        const mk = id.startsWith('ax_m_') ? id.slice(5) : null, cage = !!CAGE[id] || id === 'ax_clav';
+        const wn = new Uint8Array(n), wa = new Float32Array(n), wr = new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+          const z = rest[i * 3 + 2];
+          wn[i] = cage ? 0 : Math.round(sm((z - 1445) / 105) * 63);
+          wa[i] = cage ? 0 : sm((z - 1546) / 14);
+          wr[i] = CAGE[id] || (mk && THX[mk]) ? 1 : mk && LOWN[mk] ? 1 - sm((z - 1425) / 30) : 0;
+        }
+        return (MU.sk[id] = { obj, rest, wn, wa, wr, dia: id === 'ax_m_dia' });
+      }
+      const rotM = (ax, a) => { const c = Math.cos(a), s = Math.sin(a); return ax === 'x' ? [1, 0, 0, 0, c, -s, 0, s, c] : ax === 'y' ? [c, 0, s, 0, 1, 0, -s, 0, c] : [c, -s, 0, s, c, 0, 0, 0, 1]; };
+      const mul = (a, b) => { const o = new Array(9); for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) o[r * 3 + c] = a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c]; return o; };
+      const D2R = Math.PI / 180, PN = [0, 20, 1445], PA = [0, 12, 1553], RY = 45;
+      function applyPose(q) {
+        const S = B.S; if (!S) return;
+        q = Object.assign({ nf: 0, ao: 0, lf: 0, ro: 0, rib: 0, dia: 0 }, q);
+        const NB = []; for (let b = 0; b < 64; b++) { const s = b / 63; NB.push(mul(rotM('z', q.ro * s * D2R), mul(rotM('y', -q.lf * s * D2R), rotM('x', q.nf * s * D2R)))); }
+        const ca = Math.cos(q.rib * D2R), sa = Math.sin(q.rib * D2R);
+        Object.entries(MU.sk).forEach(([id, k]) => {
+          if (!k.obj.parent) return;
+          const r = k.rest, p = k.obj.geometry.attributes.position.array, n = k.wn.length;
+          for (let i = 0; i < n; i++) {
+            let x = r[i * 3], y = r[i * 3 + 1], z = r[i * 3 + 2];
+            if (k.dia && q.dia) { const h = z - 1150; if (h > 0) z -= q.dia * 0.32 * h; }
+            const w = k.wr[i]; if (w && q.rib) { const dy = y - RY, a = q.rib * w; const c2 = w === 1 ? ca : Math.cos(a * D2R), s2 = w === 1 ? sa : Math.sin(a * D2R); y = RY + dy * c2; z = z - dy * s2; }
+            const wa = k.wa[i]; if (wa && q.ao) { const a = q.ao * wa * D2R, c = Math.cos(a), s = Math.sin(a), dy = y - PA[1], dz = z - PA[2]; y = PA[1] + dy * c - dz * s; z = PA[2] + dy * s + dz * c; }
+            const b = k.wn[i]; if (b) { const M = NB[b], dx = x - PN[0], dy = y - PN[1], dz = z - PN[2]; x = PN[0] + M[0] * dx + M[1] * dy + M[2] * dz; y = PN[1] + M[3] * dx + M[4] * dy + M[5] * dz; z = PN[2] + M[6] * dx + M[7] * dy + M[8] * dz; }
+            p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z;
+          }
+          k.obj.geometry.attributes.position.needsUpdate = true;
+        });
+        S.kick();
+      }
+      function finishGeo() { Object.values(MU.sk).forEach(k => { try { k.obj.geometry.computeVertexNormals(); k.obj.geometry.computeBoundingSphere(); k.obj.geometry.computeBoundingBox(); } catch (e) { } }); }
+      const lerpPose = (a, b, t) => { const o = {}; new Set([...Object.keys(a), ...Object.keys(b)]).forEach(n => o[n] = (a[n] || 0) + ((b[n] || 0) - (a[n] || 0)) * t); return o; };
+      function stopAnim() { if (MU.anim) { MU.anim.dead = true; MU.anim = null; } }
+      function animate(from, to, ms) {
+        return new Promise(res => {
+          const S = B.S; if (!S) return res(false);
+          const a = { dead: false }; MU.anim = a; const t0 = performance.now();
+          S.loop((now) => {
+            if (a.dead || !B.S) { res(false); return false; }
+            const k = Math.min(1, (now - t0) / ms), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+            MU.pose = lerpPose(from, to, e); applyPose(MU.pose);
+            if (k >= 1) { res(true); return false; } return true;
+          });
+        });
+      }
+      const wait = (ms) => new Promise(r => setTimeout(r, ms));
+      const isLayer = (id) => /^ax_(n_|a_|v_|eso)/.test(id);
+      function stageFor(m, on) {
+        const S = B.S; if (!S) return;
+        if (on) {
+          MU.hid = []; MU.op = {};
+          Object.entries(S.objs).forEach(([id, o]) => {
+            if (isLayer(id)) { if (o.visible) { o.visible = false; MU.hid.push(id); } return; }
+            const mk = id.startsWith('ax_m_') ? id.slice(5) : null;
+            MU.op[id] = o.material.opacity;
+            let a;
+            if (mk) { const r = roleOf(m, mk); a = !r ? 0.14 : MU.focus && mk !== MU.focus ? 0.5 : 1; S.setColor(id, r ? MCOL[r] : MUSC); }
+            else a = id === 'ax_skull' ? Math.min(o.material.opacity, (B.skull || 0) === 2 ? 0 : (B.skull || 0) === 1 ? 0.2 : 1) : (m.cam === 'chest' ? 1 : o.material.opacity);
+            o.material.opacity = a; o.material.depthWrite = a >= 0.99;
+          });
+        } else {
+          Object.entries(MU.op || {}).forEach(([id, a]) => { const o = S.get(id); if (o) { o.material.opacity = a; o.material.depthWrite = a >= 0.99; } });
+          MU.hid.forEach(id => { const o = S.get(id); if (o) o.visible = true; }); MU.hid = []; MU.op = null;
+          B.shown.forEach(k => { if (S.get('ax_m_' + k)) S.setColor('ax_m_' + k, B.sel === k ? SELC : MUSC); });
+        }
+        S.kick();
+      }
+      async function play(id, opts) {
+        opts = opts || {}; const m = MV[id]; if (!m || !B.S) return;
+        stopAnim(); if (MU.move) stageFor(null, false);
+        MU.move = id; MU.focus = opts.focus || null;
+        Object.entries(B.S.objs).forEach(([oid, o]) => { if (!isLayer(oid)) prepObj(oid, o); });
+        stageFor(m, true); paintMove();
+        const c = CAMS[m.cam]; B.S.fly(Object.assign({}, c, { dist: c.dist * (opts.zoom || 1) }), 700);
+        if (!(await animate(MU.pose, m.s, 500))) return;
+        for (let i = 0; i < 2; i++) {
+          if (!(await animate(m.s, m.e, 1500))) return; await wait(500); if (MU.move !== id) return;
+          if (i === 0) { if (!(await animate(m.e, m.s, 1100))) return; await wait(250); if (MU.move !== id) return; }
+        }
+        finishGeo();
+      }
+      async function rest(quick) {
+        stopAnim();
+        if (B.S && Object.keys(MU.pose).length) { if (quick) { MU.pose = {}; applyPose({}); } else await animate(MU.pose, {}, 600); }
+        MU.pose = {}; finishGeo(); if (MU.move) stageFor(null, false); MU.move = null; MU.focus = null; paintMove();
+      }
+      function resetMove() { stopAnim(); MU.sk = {}; Object.assign(MU, { move: null, pose: {}, anim: null, hid: [], op: null, focus: null }); }
+      function paintMove() {
+        const el = document.getElementById('axbMove'); if (!el) return;
+        const m = MU.move && MV[MU.move], sel = B.sel; let h = '';
+        if (sel) {
+          const mine = MOVES.filter(x => roleOf(x, sel));
+          h += `<div class="flex flex-wrap items-center gap-1.5"><span class="text-[12px] font-black text-amber-200">💪 כווץ את <bdi dir="ltr">${esc(T[sel][0])}</bdi>:</span>`
+            + (mine.length ? mine.map(x => `<button type="button" data-mv="${x.id}" data-focus="${sel}" class="px-2.5 py-1.5 rounded-xl border-2 text-[12px] font-extrabold ${MU.move === x.id ? 'border-amber-400 bg-amber-500/25 text-amber-100' : 'border-slate-600 bg-slate-900/60 text-slate-200'}">▶ ${esc(x.he)}${roleOf(x, sel) === 'S' ? ' <span class="text-[10px] text-amber-300/80">(מסייע)</span>' : ''}</button>`).join('') : '<span class="text-[12px] text-slate-400">אין לשריר הזה תנועה בדגם.</span>') + '</div>';
+        } else h += '<div class="text-[12px] text-slate-400">💡 בחר שריר כדי לכווץ אותו, או בחר תנועה מהרשימה.</div>';
+        h += `<details class="mt-2" ${MU.open ? 'open' : ''} id="axbMvFold"><summary class="cursor-pointer text-[12px] font-black text-cyan-200">🎬 מצב תנועה: בחר תנועה וראה אילו שרירים מבצעים אותה</summary><div class="mt-2 space-y-1.5">`
+          + [...new Set(MOVES.map(x => x.g))].map(g => `<div class="flex flex-wrap gap-1.5 items-center"><span class="text-[11px] font-extrabold text-slate-400 w-full">${esc(g)}</span>${MOVES.filter(x => x.g === g).map(x => `<button type="button" data-mv="${x.id}" class="px-2.5 py-1.5 rounded-xl border-2 text-[12px] font-extrabold ${MU.move === x.id ? 'border-cyan-400 bg-cyan-500/20 text-cyan-100' : 'border-slate-600 bg-slate-900/60 text-slate-200'}">${esc(x.he)}</button>`).join('')}</div>`).join('') + '</div></details>';
+        if (m) {
+          const list = (r) => B.shown.filter(k => (m[r] || []).includes(k)).map(k => T[k][0]);
+          const miss = [...m.A, ...m.S].filter(k => !B.shown.includes(k)).map(k => T[k][0]);
+          h += `<div class="mt-2 p-3 rounded-xl bg-slate-950/60 border border-cyan-700/50 text-[12.5px] text-slate-200 leading-relaxed space-y-1">
+            <div class="font-black text-cyan-200 text-[14px]">🎬 ${esc(m.he)}</div><div>${esc(m.d)}</div>
+            <div class="text-slate-300">🦴 ${esc(m.j)} · 📐 מישור <b>${esc(m.plane)}</b>, סביב ציר <b>${esc(m.axis)}</b></div>
+            ${list('A').length ? `<div><span class="inline-block w-3 h-3 rounded-sm align-middle" style="background:#ffdb1f"></span> ${MROLE.A}: <bdi dir="ltr">${esc(list('A').join(' · '))}</bdi></div>` : ''}
+            ${list('S').length ? `<div><span class="inline-block w-3 h-3 rounded-sm align-middle" style="background:#b8850a"></span> ${MROLE.S}: <bdi dir="ltr">${esc(list('S').join(' · '))}</bdi></div>` : ''}
+            ${miss.length ? `<div class="text-[11.5px] text-slate-400">עוד משתתפים שעדיין לא הורכבו: <bdi dir="ltr">${esc(miss.join(' · '))}</bdi></div>` : ''}
+            <div class="flex gap-2 pt-1"><button type="button" data-mv="${m.id}" class="px-3 py-1.5 rounded-xl border-2 border-cyan-500/60 text-cyan-100 text-[12px] font-extrabold">🔁 שוב</button><button type="button" data-mvstop="1" class="px-3 py-1.5 rounded-xl border-2 border-slate-600 text-slate-200 text-[12px] font-extrabold">⏹ חזרה למנח</button></div></div>`;
+        }
+        el.innerHTML = h;
+        const f = document.getElementById('axbMvFold'); if (f) f.ontoggle = () => { MU.open = f.open; };
+        el.onclick = (e) => { const b = e.target.closest('[data-mv]'); if (b) { play(b.dataset.mv, { focus: b.dataset.focus || null }); return; } if (e.target.closest('[data-mvstop]')) rest(false); };
+      }
+      // a bare stage (skeleton + one muscle) for other screens – "מלך התנועות"
+      async function stage(host) {
+        if (!window.Mini3D || !Mini3D.ok()) return null;
+        if (B.S) { B.S.dispose(); B.S = null; }
+        resetMove(); B.on = true; B.shown = []; B.sel = null; B.ghost = false; B.skull = 1; B.layers = { nerve: false, art: false, vein: false, hiatus: false };
+        const S = Mini3D.create(host, Object.assign({ minDist: 120, maxDist: 3000 }, HOME, VIEWS.anterior)); B.S = S;
+        await Promise.all(BONES.map(([m]) => S.add(m, m, { color: BONEC, pick: false, opacity: m === 'ax_skull' ? 0.2 : 1 })));
+        return S;
+      }
+      async function stageMuscle(k, color) {
+        const S = B.S; if (!S) return null;
+        await rest(true); resetMove();
+        B.shown.slice().forEach(x => S.remove('ax_m_' + x));
+        B.shown = [k]; B.sel = k;
+        return S.add('ax_m_' + k, 'ax_m_' + k, { color: color || MUSC, info: k, order: 2, pick: false });
+      }
+      function unstage() { resetMove(); B.on = false; B.shown = []; B.sel = null; if (B.S) { B.S.dispose(); B.S = null; } }
+      window.AXBuild = { open, close, B, T, ORDER, NERV, stage, stageMuscle, unstage, move: { play, rest, reset: resetMove, MOVES, MV, roleOf, CAMS } };
       Object.assign(I18N.he, { visSubAxb: '🧩 בנה את השלד האקסיאלי: שרירים, עצבים וכלי דם', visSubAxbDesc: 'שרירי הצוואר הפרה־ורטברליים, SCM, הסקלנים, שרירי דופן בית החזה והסרעפת – שריר אחר שריר, עם עצבים, עורקים, ורידים ופתחי הסרעפת' });
       Object.assign(I18N.ar, { visSubAxb: '🧩 ركّب الهيكل المحوري: عضلات وأعصاب وأوعية', visSubAxbDesc: 'عضلات العنق أمام الفقرية، القصية الترقوية الخشائية، الأخمعية، عضلات جدار الصدر والحجاب الحاجز' });
       document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
@@ -21150,7 +21323,7 @@
         window.scrollTo({ top: 0 });
       }
       function close() {
-        clearInterval(G.tick); if (G.game === 'king') { try { const M = UBm(); if (M) { M.rest(true); M.reset(); } window.ULBuild.unstage(); } catch (e) { } } G.game = null;
+        clearInterval(G.tick); if (G.game === 'king') { try { [UBm(), AXm()].forEach(M => { if (M) { M.rest(true); M.reset(); } }); window.ULBuild.unstage(); if (window.AXBuild && AXBuild.unstage) AXBuild.unstage(); } catch (e) { } } G.game = null;
         screen().classList.add('hidden');
         if (typeof returnToLobby === 'function') returnToLobby(); else document.getElementById('lobbyScreen').classList.remove('hidden');
         window.scrollTo({ top: 0 });
@@ -21173,7 +21346,7 @@
         if (a === 'mode') { G.mode = b.getAttribute('data-m'); Mem.start(); return; }
         if (a === 'kans') return King.answer(+b.getAttribute('data-i'));
         if (a === 'knext') { G.ki++; return King.next(); }
-        if (a === 'kplay') { const q = G.kcur; if (q) UBm().play(q.right.id, { focus: q.k }); return; }
+        if (a === 'kplay') { const q = G.kcur; if (q) Mof(q.kk).play(q.right.id, { focus: q.k }); return; }
         if (a === 'again' && G.game === 'king') return King.start();
         if (a === 'again' && G.game === 'plexus') return Plex.start();
         if (a === 'pnext') return Plex.next();
@@ -21371,26 +21544,35 @@
       const OPP = { shFlex: 'shExt', shExt: 'shFlex', shAbd: 'shAdd', shAdd: 'shAbd', shIR: 'shER', shER: 'shIR', elFlex: 'elExt', elExt: 'elFlex', scElev: 'scDep', scDep: 'scElev', scRet: 'scPro', scPro: 'scRet', scUp: 'scDown', scDown: 'scUp' };
       const KN = 10, KSYN = ['coraco', 'anc'];
       const UBm = () => window.ULBuild && window.ULBuild.move;
+      // v4.45: the neck / thoracic-wall muscles of "בנה את השלד האקסיאלי" join the game (key 'ax:<k>', their own 3D stage)
+      const AXm = () => window.AXBuild && window.AXBuild.move;
+      const OPPX = { headFlex: 'aaExt', aaExt: 'headFlex', inspir: 'expir', expir: 'inspir', neckFlex: 'aaExt' };
+      const KAX = 4;   // axial muscles per game (of KN)
+      const isAx = (k) => String(k).startsWith('ax:'), raw = (k) => isAx(k) ? k.slice(3) : k;
+      const Mof = (k) => isAx(k) ? AXm() : UBm(), Bof = (k) => isAx(k) ? window.AXBuild : window.ULBuild;
+      // [english, hebrew, actions] of a muscle of either table
+      const kRow = (k) => { if (isAx(k)) { const r = window.AXBuild.T[raw(k)]; return [r[0], r[1], r[5]]; } const r = window.SHM_TABLE.byKey[k]; return [r[4], r[5], r[12]]; };
       const King = {
         ok() { return !!(window.ULBuild && window.ULBuild.stage && UBm() && window.Mini3D && Mini3D.ok()); },
         // agonists of at least one movement, plus Coracobrachialis and Anconeus (only synergists in the model – asked on the movement they assist)
         pool() { const M = UBm(); if (!M) return []; const T = window.SHM_TABLE; return Object.keys(T.byKey).filter(k => M.MOVES.some(m => (m.A || []).includes(k) || (KSYN.includes(k) && (m.S || []).includes(k)))); },
+        poolAx() { const M = AXm(); if (!M || !window.AXBuild.stage) return []; return Object.keys(window.AXBuild.T).filter(k => M.MOVES.some(m => (m.A || []).includes(k))).map(k => 'ax:' + k); },
         q(k) {
-          const M = UBm(), pick = (a) => a[Math.floor(Math.random() * a.length)];
+          const M = Mof(k), kk = k; k = raw(k); const pick = (a) => a[Math.floor(Math.random() * a.length)];
           const ag = M.MOVES.filter(m => m.A.includes(k)), syn = !ag.length;
           const right = pick(syn ? M.MOVES.filter(m => (m.S || []).includes(k)) : ag);
           const bad = M.MOVES.filter(m => !['A', 'S'].includes(M.roleOf(m, k)));
           const wrong = [], add = (m) => { if (m && wrong.length < 3 && !wrong.includes(m)) wrong.push(m); };
           // mixed distractors: the opposite movement when it is not this muscle's, one of the same region, the rest from elsewhere
-          const op = M.MV[OPP[right.id]]; if (op && bad.includes(op) && Math.random() < 0.75) add(op);
+          const op = M.MV[(isAx(kk) ? OPPX : OPP)[right.id]]; if (op && bad.includes(op) && Math.random() < 0.75) add(op);
           add(shuffle(bad.filter(m => m.g === right.g && !wrong.includes(m)))[0]);
           shuffle(bad.filter(m => m.g !== right.g)).forEach(add);
           shuffle(bad).forEach(add);
-          return { k, right, syn, opts: shuffle([right, ...wrong]), ans: null };
+          return { k, kk, right, syn, opts: shuffle([right, ...wrong]), ans: null };
         },
         async start() {
-          const ks = shuffle(King.pool()).slice(0, KN);
-          Object.assign(G, { view: 'play', right: 0, wrong: 0, t0: Date.now(), kq: ks, ki: 0, kready: false, kcur: null });
+          const ax = shuffle(King.poolAx()).slice(0, KAX), ks = shuffle([...shuffle(King.pool()).slice(0, KN - ax.length), ...ax]);
+          Object.assign(G, { view: 'play', right: 0, wrong: 0, t0: Date.now(), kq: ks, ki: 0, kready: false, kcur: null, kstage: null });
           clearInterval(G.tick);
           const s = screen();
           s.innerHTML = head(L('מלך התנועות', 'ملك الحركات'), '👑', esc(L('איזו תנועה מבצע השריר המודגש? אחרי כל תשובה השריר יבצע את התנועה הנכונה.', 'איזו תנועה מבצע השריר המודגש? אחרי כל תשובה השריר יבצע את התנועה הנכונה.'))) +
@@ -21400,8 +21582,6 @@
               <div id="kgName" class="absolute top-2 start-2 px-3 py-1.5 rounded-xl bg-slate-950/85 border border-yellow-400/70 text-[13px] font-extrabold text-yellow-100"></div></div>
             <div id="kgPanel" class="glass-card rounded-2xl p-3 sm:p-4"></div>`;
           King.top();
-          try { await window.ULBuild.stage(document.getElementById('kgStage')); } catch (e) { console.warn(e); }
-          const ld = document.getElementById('kgLoad'); if (ld) ld.remove();
           if (G.game !== 'king') return;
           G.kready = true; King.next();
         },
@@ -21412,23 +21592,32 @@
         },
         async next() {
           if (G.ki >= G.kq.length) return King.end();
-          const M = UBm(), U = window.ULBuild, k = G.kq[G.ki];
-          G.kcur = King.q(k);
+          const kk = G.kq[G.ki], M = Mof(kk), U = Bof(kk), k = raw(kk), kind = isAx(kk) ? 'ax' : 'ul';
+          G.kcur = King.q(kk);
+          // the right 3D stage for this muscle (the limb, or the neck & thorax)
+          if (G.kstage !== kind) {
+            const host = document.getElementById('kgStage'); if (!host) return;
+            try { const oM = kind === 'ax' ? UBm() : AXm(), oB = kind === 'ax' ? window.ULBuild : window.AXBuild; if (oM) { await oM.rest(true); oM.reset(); } if (oB && oB.unstage) oB.unstage(); } catch (e) { }
+            host.innerHTML = ''; document.querySelectorAll('#kgLoad').forEach(x => x.remove()); const ld0 = document.createElement('div'); ld0.id = 'kgLoad'; ld0.className = 'absolute inset-0 flex items-center justify-center text-slate-300 text-sm font-bold'; ld0.textContent = '⏳ ' + L('טוען את הדגם…', 'جارٍ تحميل النموذج…'); host.parentNode.appendChild(ld0);
+            try { await U.stage(host); } catch (e) { console.warn(e); }
+            document.querySelectorAll('#kgLoad').forEach(x => x.remove());
+            if (G.game !== 'king') return; G.kstage = kind;
+          }
           await M.rest(true); M.reset();
           const o = await U.stageMuscle(k, [0.99, 0.86, 0.12]);
-          const r = window.SHM_TABLE.byKey[k];
-          const nm = document.getElementById('kgName'); if (nm) nm.innerHTML = `<bdi dir="ltr">${esc(r[4])}</bdi> · ${esc(r[5])}`;
+          const r = kRow(kk);
+          const nm = document.getElementById('kgName'); if (nm) nm.innerHTML = `<bdi dir="ltr">${esc(r[0])}</bdi> · ${esc(r[1])}`;
           // face the muscle
           if (o && U.B.S) {
             o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox, c = new THREE.Vector3(), sz = new THREE.Vector3(); bb.getCenter(c); bb.getSize(sz);
-            const side = M.SIDE[k] || 'A', yaw = side === 'P' ? Math.PI : side === 'L' ? -Math.PI / 2 : 0;
-            U.B.S.fly({ target: c.toArray(), dist: Math.max(520, Math.min(1500, sz.length() * 2.6)), yaw, pitch: 0.1 }, 700);
+            const side = kind === 'ax' ? (['sbc'].includes(k) ? 'P' : ['sca', 'scmd', 'scp', 'eic', 'iic', 'imc', 'rcl'].includes(k) ? 'O' : 'A') : (M.SIDE[k] || 'A'), yaw = side === 'P' ? Math.PI : side === 'L' ? -Math.PI / 2 : side === 'O' ? -0.7 : 0;
+            U.B.S.fly({ target: c.toArray(), dist: Math.max(520, Math.min(1500, sz.length() * (kind === 'ax' ? 2.0 : 2.6))), yaw, pitch: 0.1 }, 700);
           }
           King.top(); King.panel();
         },
         panel() {
-          const p = document.getElementById('kgPanel'); if (!p) return; const q = G.kcur, M = UBm();
-          const r = window.SHM_TABLE.byKey[q.k], nm = r[4];
+          const p = document.getElementById('kgPanel'); if (!p) return; const q = G.kcur, M = Mof(q.kk);
+          const r = kRow(q.kk), nm = r[0];
           let h = `<div class="text-[15px] font-black text-white mb-2">🎯 ${esc(L('איזו תנועה מבצע השריר המודגש?', 'איזו תנועה מבצע השריר המודגש?'))}</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${q.opts.map((m, i) => { const st = q.ans == null ? 'border-slate-600 bg-slate-900/70 text-slate-100 hover:bg-slate-800' : m === q.right ? 'border-emerald-400 bg-emerald-500/20 text-emerald-100' : q.ans === i ? 'border-rose-400 bg-rose-500/20 text-rose-100' : 'border-slate-700 bg-slate-900/40 text-slate-500';
               return `<button type="button" data-g="kans" data-i="${i}" ${q.ans != null ? 'disabled' : ''} class="px-3 py-3 rounded-xl border-2 text-[14px] font-bold text-start ${st}">${esc(m.he)}</button>`; }).join('')}</div>`;
@@ -21441,7 +21630,7 @@
               <div>${why}</div>
               <div>💡 ${esc(q.right.d)}</div>
               <div class="text-[12px] text-slate-300">🦴 ${esc(q.right.j)} · 📐 ${esc(L('מישור', 'مستوى'))} <b>${esc(q.right.plane)}</b>, ${esc(L('סביב ציר', 'حول محور'))} <b>${esc(q.right.axis)}</b></div>
-              <div class="text-[12px] text-slate-300">📋 ${esc(L('פעולות השריר:', 'وظائف العضلة:'))} ${esc(r[12])}</div>
+              <div class="text-[12px] text-slate-300">📋 ${esc(L('פעולות השריר:', 'وظائف العضلة:'))} ${esc(r[2])}</div>
               ${others.length ? `<div class="text-[12px] text-slate-400">${esc(q.syn ? L('הוא עוזר גם ב:', 'הוא עוזר גם ב:') : L('הוא גם אגוניסט של:', 'وهي أيضاً العضلة الرئيسية في:'))} ${others.map(m => esc(m.he)).join(', ')}</div>` : ''}</div>
               <div class="flex gap-2 mt-3 flex-wrap"><button type="button" data-g="knext" class="px-5 py-2.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-extrabold">${G.ki + 1 >= KN ? esc(L('🏁 לסיכום', '🏁 إلى الملخص')) : esc(L('השאלה הבאה ←', 'السؤال التالي ←'))}</button>
               <button type="button" data-g="kplay" class="px-4 py-2.5 rounded-xl border-2 border-yellow-500/60 text-yellow-100 font-bold">▶ ${esc(L('הצג שוב את התנועה', 'اعرض الحركة مرة أخرى'))}</button></div>`;
@@ -21453,10 +21642,10 @@
           q.ans = i; const ok = q.opts[i] === q.right;
           if (ok) G.right++; else G.wrong++; record(ok);
           King.top(); King.panel();
-          UBm().play(q.right.id, { focus: q.k });
+          Mof(q.kk).play(q.right.id, { focus: q.k });
         },
         async end() {
-          const M = UBm(); if (M) { await M.rest(true); M.reset(); }
+          [UBm(), AXm()].forEach(M => { if (M) { M.rest(true); M.reset(); } });
           G.view = 'end'; G.time = Date.now() - G.t0; gameDone();
           const n = G.right + G.wrong, p = n ? Math.round(G.right / n * 100) : 0;
           const crown = p >= 90 ? L('👑 מלך התנועות!', '👑 ملك الحركات!') : p >= 70 ? L('כמעט מלך – עוד סיבוב אחד!', 'تقريباً ملك – جولة أخرى!') : L('ממשיכים להתאמן – כל סיבוב מלמד תנועות חדשות', 'نواصل التدريب');
@@ -21733,7 +21922,7 @@
           <p class="text-xs text-slate-400 mt-1">${esc(ar() ? da : dh)}</p></div></div></button>`;
         g.innerHTML = card('mem', '🃏', 'זיכרון שריר', 'ذاكرة العضلات', '16 קלפים הפוכים – התאימו כל שריר ל־Origin, ל־Insertion או לעצבוב שלו', '16 بطاقة مقلوبة – طابقوا كل عضلة مع الـ Origin أو الـ Insertion أو تعصيبها')
           + card('chain', '🧩', 'השלם את השריר', 'أكمل العضلة', 'שריר ← Origin ← Insertion ← עצבוב: גררו את החוליות החסרות, 5 שלבים ברצף', 'عضلة ← Origin ← Insertion ← تعصيب: اسحبوا الحلقات الناقصة، 5 مراحل متتالية')
-          + (King.ok() || window.ULBuild ? card('king', '👑', 'מלך התנועות', 'ملك الحركات', 'שריר מודגש על הגפה בתלת־ממד – בחרו את התנועה שהוא מבצע, וראו אותו מתכווץ', 'عضلة مميّزة على الطرف ثلاثي الأبعاد – اختاروا الحركة التي تقوم بها وشاهدوها تنقبض', King.pool().length || 28) : '')
+          + (King.ok() || window.ULBuild ? card('king', '👑', 'מלך התנועות', 'ملك الحركات', 'שריר מודגש בתלת־ממד – בגפה, בצוואר או בבית החזה – בחרו את התנועה שהוא מבצע, וראו אותו מתכווץ', 'عضلة مميّزة على الطرف ثلاثي الأبعاد – اختاروا الحركة التي تقوم بها وشاهدوها تنقبض', King.pool().length || 28) : '')
           + card('plexus', '🕸️', 'פלקסוס למתחילים', 'الضفيرة للمبتدئين', 'בונים את ה־Brachial plexus שלב אחרי שלב: Roots ← Trunks ← Divisions ← Cords ← Terminals ← Branches', 'نبني الضفيرة العضدية مرحلة بعد مرحلة', 30);
       }
       function setHub(open) {
@@ -21781,7 +21970,7 @@
           if (gs && !gs.classList.contains('hidden')) {
             if (A && A.G) {
               clearInterval(A.G.tick); clearTimeout(A.G.pft);
-              if (A.G.game === 'king' && window.ULBuild) { try { const M = ULBuild.move; if (M) { M.rest(true); M.reset(); } ULBuild.unstage(); } catch (e) { } }
+              if (A.G.game === 'king' && window.ULBuild) { try { const M = ULBuild.move; if (M) { M.rest(true); M.reset(); } ULBuild.unstage(); if (window.AXBuild && AXBuild.unstage) { AXBuild.move.reset(); AXBuild.unstage(); } } catch (e) { } }
               A.G.game = null;
             }
             gs.classList.add('hidden');
@@ -22305,7 +22494,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1796640409';
+      const BUILD = '1796641137';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
