@@ -213,6 +213,15 @@
       .px-thor #pxSvg { width: 100% !important; height: auto !important; max-height: min(760px, calc(100vh - 285px)); max-height: min(760px, calc(100dvh - 285px)); margin: 0 auto; }
       .px-thor #pxPanel { position: sticky; top: 76px; max-height: calc(100dvh - 96px); overflow-y: auto; }
     }
+    /* v4.53: bidi islands + labelled descriptions */
+    .bidi-iso { unicode-bidi: isolate; } .bidi-nw { white-space: nowrap; }
+    ul.rdesc { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 5px; text-align: start; }
+    ul.rdesc > li { position: relative; padding-inline-start: 14px; }
+    ul.rdesc > li::before { content: '•'; position: absolute; inset-inline-start: 2px; color: #22d3ee; font-weight: 900; }
+    .rdesc-k { color: #67e8f9; font-weight: 800; }
+    ul.rdesc-sub { list-style: none; margin: 3px 0 0; padding-inline-start: 10px; display: grid; gap: 2px; }
+    ul.rdesc-sub > li::before { content: '◦ '; color: #94a3b8; }
+    .rdesc-intro { margin-bottom: 2px; }
 </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-cyan-500 selection:text-slate-900">
@@ -889,9 +898,9 @@
             <span id="feedbackIcon" class="text-2xl shrink-0">✅</span>
             <div class="space-y-1">
               <h4 id="feedbackTitle" class="font-bold text-sm sm:text-base">תשובה נכונה!</h4>
-              <p id="explanationText" class="text-xs sm:text-sm text-slate-300 leading-normal">
+              <div id="explanationText" class="text-xs sm:text-sm text-slate-300 leading-normal">
                 הסבר על התשובה...
-              </p>
+              </div>
             </div>
           </div>
 
@@ -9576,6 +9585,35 @@
     let VIS_UID = 0;
 
     function visEsc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+    // v4.53: mixed Hebrew + Latin text – every Latin run is isolated as its own LTR island (so "(Pronator teres)" and "(C6, C7)" never flip or
+    // break apart), and "Origin: … Insertion: … עצבוב: … פעולה: …" descriptions become a labelled list (sub-items split at ";").
+    const BIDI_RUN = /[+\-−≈~]?[0-9A-Za-z(][0-9A-Za-z.,/:%°⁺⁻²³·×=+\-−≈_()'’& ]*[0-9A-Za-z%⁺⁻²³)]|[+\-−]?[0-9A-Za-z]/g;
+    function bidiFmt(t) {
+      t = String(t == null ? '' : t); let out = '', last = 0;
+      t.replace(BIDI_RUN, (m, i) => {
+        while (m.length > 1 && /[)]$/.test(m) && (m.split('(').length < m.split(')').length)) m = m.slice(0, -1);
+        while (m.length > 1 && /^[(]/.test(m) && (m.split('(').length > m.split(')').length)) { out += visEsc(t.slice(last, i + 1)); last = i + 1; i++; m = m.slice(1); }
+        out += visEsc(t.slice(last, i)) + '<span dir="ltr" class="bidi-iso' + (m.length <= 16 ? ' bidi-nw' : '') + '">' + visEsc(m) + '</span>'; last = i + m.length; return m;
+      });
+      return out + visEsc(t.slice(last));
+    }
+    const DESC_LABELS = { 'Origin': 'מקור (Origin)', 'Insertion': 'היקשרות (Insertion)', 'עצבוב': 'עצבוב (Innervation)', 'Innervation': 'עצבוב (Innervation)', 'פעולה': 'פעולה (Action)', 'Action': 'פעולה (Action)', 'Nerve': 'עצבוב (Innervation)' };
+    function richDesc(t) {
+      t = String(t == null ? '' : t);
+      const re = /(^|[\s.;:·])(Origin|Insertion|עצבוב|Innervation|פעולה|Action)\s*(?::|\s[–-])\s*/g; const hits = []; let m;
+      while ((m = re.exec(t))) hits.push({ i: m.index + m[1].length, j: re.lastIndex, k: m[2] });
+      if (hits.length < 2) return bidiFmt(t);
+      const clean = (x) => x.replace(/^[\s.;:–-]+|[\s.;]+$/g, '');
+      const intro = clean(t.slice(0, hits[0].i));
+      const items = hits.map((h, n) => {
+        const body = clean(t.slice(h.j, n + 1 < hits.length ? hits[n + 1].i : t.length));
+        const subs = body.split(/;\s*/).map(clean).filter(Boolean);
+        const val = subs.length > 1 ? `<ul class="rdesc-sub">${subs.map(x => `<li>${bidiFmt(x)}</li>`).join('')}</ul>` : bidiFmt(body);
+        return `<li><b class="rdesc-k">${bidiFmt(DESC_LABELS[h.k] || h.k)}:</b> ${val}</li>`;
+      }).join('');
+      return (intro ? `<div class="rdesc-intro">${bidiFmt(intro)}</div>` : '') + `<ul class="rdesc">${items}</ul>`;
+    }
+    window.bidiFmt = bidiFmt; window.richDesc = richDesc;
 
     function visPartLabel(p, lang) {
       const loc = lang === 'ar' ? p.ar : p.he;
@@ -9890,7 +9928,7 @@
       const partsBox = document.getElementById('vexParts');
       partsBox.innerHTML = Object.keys(D.parts).map((pid, i) => {
         const p = D.parts[pid];
-        return `<button type="button" class="vex-part ${pid === VisExplore.part ? 'vex-part-on' : ''}" data-part="${pid}"><span class="vex-num">${i + 1}</span><span class="vex-part-txt"><b dir="ltr">${visEsc(p.en)}</b><small>${visEsc(lang === 'ar' ? p.ar : p.he)}</small>${p.jn ? `<small class="vex-jn">📍 ${visEsc(lang === 'ar' ? p.jn.ar : p.jn.he)}</small>` : ''}${p.cls ? `<small class="vex-cls">${visEsc(lang === 'ar' ? p.cls.ar : p.cls.he)}</small>` : ''}</span></button>`;
+        return `<button type="button" class="vex-part ${pid === VisExplore.part ? 'vex-part-on' : ''}" data-part="${pid}"><span class="vex-num">${i + 1}</span><span class="vex-part-txt"><b dir="ltr">${visEsc(p.en)}</b><small>${bidiFmt(lang === 'ar' ? p.ar : p.he)}</small>${p.jn ? `<small class="vex-jn">📍 ${visEsc(lang === 'ar' ? p.jn.ar : p.jn.he)}</small>` : ''}${p.cls ? `<small class="vex-cls">${visEsc(lang === 'ar' ? p.cls.ar : p.cls.he)}</small>` : ''}</span></button>`;
       }).join('');
       partsBox.querySelectorAll('[data-part]').forEach(b => b.addEventListener('click', () => { VisExplore.part = b.getAttribute('data-part'); renderVisualExplore(); }));
 
@@ -9898,7 +9936,7 @@
       if (VisExplore.part) {
         const p = D.parts[VisExplore.part];
         const tip = visTipFor(p, lang);
-        info.innerHTML = `<div class="text-lg sm:text-xl font-black text-amber-300" dir="ltr" style="text-align:start">${visEsc(p.en)}</div><div class="text-sm font-bold text-cyan-200">${visEsc(lang === 'ar' ? p.ar : p.he)}</div>${p.jn ? `<div class="text-sm font-extrabold text-emerald-300 mt-0.5">📍 ${visEsc(lang === 'ar' ? p.jn.ar : p.jn.he)} <span dir="ltr">· ${visEsc(p.jn.en)}</span></div>` : ''}${p.cls ? `<div class="text-xs font-bold text-amber-200 mt-0.5">${visEsc(lang === 'ar' ? p.cls.ar : p.cls.he)}</div>` : ''}<p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">${visEsc(visPartDesc(D, p, lang))}</p>${tip ? `<p class="vtip"><b>${visEsc(visT('tipLabel'))}</b> ${visEsc(tip)}</p>` : ''}`;
+        info.innerHTML = `<div class="text-lg sm:text-xl font-black text-amber-300" dir="ltr" style="text-align:start">${visEsc(p.en)}</div><div class="text-sm font-bold text-cyan-200">${bidiFmt(lang === 'ar' ? p.ar : p.he)}</div>${p.jn ? `<div class="text-sm font-extrabold text-emerald-300 mt-0.5">📍 ${visEsc(lang === 'ar' ? p.jn.ar : p.jn.he)} <span dir="ltr">· ${visEsc(p.jn.en)}</span></div>` : ''}${p.cls ? `<div class="text-xs font-bold text-amber-200 mt-0.5">${visEsc(lang === 'ar' ? p.cls.ar : p.cls.he)}</div>` : ''}<div class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">${richDesc(visPartDesc(D, p, lang))}</div>${tip ? `<p class="vtip"><b>${visEsc(visT('tipLabel'))}</b> ${visEsc(tip)}</p>` : ''}`;
       } else {
         info.innerHTML = `<p class="text-xs sm:text-sm text-slate-400">${visT('vexPickPart')}</p>`;
       }
@@ -13529,7 +13567,7 @@
       if (q.tv.at !== v.done) v.jump(q.tv.at);
       const Q = q[lang]; const opts0 = typeof optsForQ === 'function' ? optsForQ(q, Q) : Q.options; const order = opts0.map((t, i) => [t, i]).sort(() => Math.random() - 0.5);
       const card = document.getElementById('txQCard'); card.hidden = false;
-      document.getElementById('txQHead').textContent = L.qhead; document.getElementById('txQText').textContent = Q.q;
+      document.getElementById('txQHead').textContent = L.qhead; document.getElementById('txQText').innerHTML = window.bidiFmt(Q.q);
       const ex = document.getElementById('txQExp'); ex.hidden = true;
       const box = document.getElementById('txQOpts'); box.innerHTML = ''; let answered = false;
       order.forEach(([txt, i]) => {
@@ -13538,7 +13576,7 @@
           if (answered) return; answered = true;
           [...box.children].forEach((c, ci) => { if (order[ci][1] === 0) c.classList.add('ok'); });
           if (i !== 0) b.classList.add('no');
-          ex.textContent = (i === 0 ? L.ok : L.no) + Q.exp + L.see; ex.hidden = false;
+          ex.innerHTML = window.bidiFmt((i === 0 ? L.ok : L.no) + Q.exp + L.see); ex.hidden = false;
           // no automatic step: the learner moves on with the "next step" button
         });
         box.appendChild(b);
@@ -18382,7 +18420,7 @@
           : G.phase === 'i' ? L('עכשיו לחץ במקום ה־<b class="text-sky-300">Insertion</b>', 'الآن اضغط في موضع <b class="text-sky-300">الارتكاز</b>') : '';
         let fb = '';
         if (G.msg && G.msg.t === 'retry') fb = `<div class="text-rose-300 font-bold">✘ ${esc(L('לא מדויק – נסה שוב (סובב את הדגם אם צריך)', 'غير دقيق – حاول مجدداً (أدِر النموذج إن لزم)'))}</div>`;
-        else if (G.msg && (G.msg.t === 'ok' || G.msg.t === 'show')) fb = `<div class="${G.msg.t === 'ok' ? 'text-emerald-300' : 'text-amber-300'} font-bold">${G.msg.t === 'ok' ? '✔ ' + esc(L('נכון!', 'صحيح!')) : '👀 ' + esc(L('הנה המקום הנכון:', 'هذا هو الموضع الصحيح:'))} <span class="text-slate-200 font-medium">${esc(G.msg.o ? 'Origin' : 'Insertion')}: ${esc(G.msg.txt)}</span></div>`;
+        else if (G.msg && (G.msg.t === 'ok' || G.msg.t === 'show')) fb = `<div class="${G.msg.t === 'ok' ? 'text-emerald-300' : 'text-amber-300'} font-bold">${G.msg.t === 'ok' ? '✔ ' + esc(L('נכון!', 'صحيح!')) : '👀 ' + esc(L('הנה המקום הנכון:', 'هذا هو الموضع الصحيح:'))} <span class="text-slate-200 font-medium">${esc(G.msg.o ? 'Origin' : 'Insertion')}: ${window.bidiFmt(G.msg.txt)}</span></div>`;
         const builtNow = G.phase === 'built';
         card.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><div class="text-xs text-slate-400">${esc(L('שריר', 'عضلة'))} <b class="text-amber-300">${G.i + 1}</b> / ${n} · ${esc(L('פגיעות בניסיון ראשון', 'إصابات من المحاولة الأولى'))}: <b class="text-emerald-300">${G.first}</b></div>
             <div class="text-[11px] text-slate-400"><span class="inline-block w-2.5 h-2.5 rounded-full align-middle" style="background:#ee3833"></span> Origin · <span class="inline-block w-2.5 h-2.5 rounded-full align-middle" style="background:#3876f2"></span> Insertion</div></div>
@@ -19609,10 +19647,10 @@
         const nv = own.length ? '' : 'עצב קרניאלי – לא חלק מה־Brachial plexus, ולכן אינו מופיע בדגם';
         const tip = !B.layers.nerve ? `<div class="mt-2 text-[12px] text-yellow-200">💡 הדלק את <b>⚡ עצבים</b> כדי לראות את ${own.length ? 'העצב זוהר על הדגם, עם הדרך שלו עד שורשי המקלעת' : 'המקלעת'}.</div>` : (own.length ? '<div class="mt-2 text-[12px] text-yellow-200">⚡ העצב שמעצבב את השריר זוהר בצהוב בהיר, והמסלול שלו במקלעת עד השורשים – בכתום.</div>' : '');
         el.innerHTML = `<div class="font-black text-amber-200 text-[15px]"><bdi dir="rtl">${esc(r[5])}</bdi> <bdi dir="ltr" class="text-slate-400 font-bold">(${esc(r[4])})</bdi></div>
-          <div class="mt-1"><bdi dir="rtl" class="text-red-300 font-extrabold">מוצא (Origin):</bdi> <bdi dir="rtl">${esc(r[7])}</bdi></div>
-          <div><bdi dir="rtl" class="text-blue-300 font-extrabold">היאחזות (Insertion):</bdi> <bdi dir="rtl">${esc(r[9])}</bdi></div>
-          <div><bdi dir="rtl" class="text-yellow-300 font-extrabold">עצבוב:</bdi> <bdi dir="rtl">${esc(r[11])}</bdi>${nv ? ` <bdi dir="rtl" class="text-slate-400">· ${esc(nv)}</bdi>` : ''}</div>
-          <div><bdi dir="rtl" class="text-emerald-300 font-extrabold">פעולה:</bdi> <bdi dir="rtl">${esc(r[12])}</bdi></div>${B.sel === 'bicS' || B.sel === 'bicL' ? '<div class="mt-1 text-[12px] text-slate-300">🔗 שני הראשים של ה־Biceps מתאחדים לגיד משותף אחד, שנאחז ב־Radial tuberosity. כשמוצג רק הראש הקצר, הדגם משלים את הגיד המשותף.</div>' : ''}${tip}`;
+          <div class="mt-1"><bdi dir="rtl" class="text-red-300 font-extrabold">מוצא (Origin):</bdi> <span>${window.bidiFmt(r[7])}</span></div>
+          <div><bdi dir="rtl" class="text-blue-300 font-extrabold">היאחזות (Insertion):</bdi> <span>${window.bidiFmt(r[9])}</span></div>
+          <div><bdi dir="rtl" class="text-yellow-300 font-extrabold">עצבוב:</bdi> <span>${window.bidiFmt(r[11])}</span>${nv ? ` <bdi dir="rtl" class="text-slate-400">· ${esc(nv)}</bdi>` : ''}</div>
+          <div><bdi dir="rtl" class="text-emerald-300 font-extrabold">פעולה:</bdi> <span>${window.bidiFmt(r[12])}</span></div>${B.sel === 'bicS' || B.sel === 'bicL' ? '<div class="mt-1 text-[12px] text-slate-300">🔗 שני הראשים של ה־Biceps מתאחדים לגיד משותף אחד, שנאחז ב־Radial tuberosity. כשמוצג רק הראש הקצר, הדגם משלים את הגיד המשותף.</div>' : ''}${tip}`;
       }
       function onPick(id, xy) {
         const tag = document.getElementById('ulbTag'); if (!tag) return;
@@ -20073,7 +20111,7 @@
           const list = (r) => B.shown.filter(k => (m[r] || []).includes(k)).map(k => T[k][0]);
           const miss = [...m.A, ...m.S].filter(k => !B.shown.includes(k)).map(k => T[k][0]);
           h += `<div class="mt-2 p-3 rounded-xl bg-slate-950/60 border border-cyan-700/50 text-[12.5px] text-slate-200 leading-relaxed space-y-1">
-            <div class="font-black text-cyan-200 text-[14px]">🎬 ${esc(m.he)}</div><div>${esc(m.d)}</div>
+            <div class="font-black text-cyan-200 text-[14px]">🎬 ${esc(m.he)}</div><div>${window.bidiFmt(m.d)}</div>
             <div class="text-slate-300">🦴 ${esc(m.j)} · 📐 מישור <b>${esc(m.plane)}</b>, סביב ציר <b>${esc(m.axis)}</b></div>
             ${list('A').length ? `<div><span class="inline-block w-3 h-3 rounded-sm align-middle" style="background:#ffdb1f"></span> ${MROLE.A}: <bdi dir="ltr">${esc(list('A').join(' · '))}</bdi></div>` : ''}
             ${list('S').length ? `<div><span class="inline-block w-3 h-3 rounded-sm align-middle" style="background:#b8850a"></span> ${MROLE.S}: <bdi dir="ltr">${esc(list('S').join(' · '))}</bdi></div>` : ''}
@@ -20656,7 +20694,7 @@
           return `<li><b style="color:rgb(${COL[r].map(c => Math.round(c * 255)).join(',')})">${ROLE[r]}:</b> ${on.map(k => `<bdi class="text-white font-bold">${esc(name(k))}</bdi>`).join(', ')}${off.length ? `${on.length ? ', ' : ''}<span class="text-slate-500">${off.map(k => `<bdi>${esc(name(k))}</bdi>`).join(', ')} (לא מורכב)</span>` : ''}</li>`; };
         return `<div class="mt-2 p-3 rounded-xl bg-slate-950/60 border border-cyan-800/50 text-[13px] text-slate-200 leading-relaxed space-y-1">
           <div class="text-[15px] font-black text-cyan-100">${esc(m.he)}</div>
-          <div>${esc(m.d)}</div>
+          <div>${window.bidiFmt(m.d)}</div>
           <div class="text-[12px] text-slate-300">🦴 ${esc(m.j)} · 📐 מישור <b>${esc(m.plane)}</b>, סביב ציר <b>${esc(m.axis)}</b></div>
           <ul class="list-none p-0 m-0 space-y-0.5 text-[12.5px]">${['A', 'S', 'X', 'T'].map(row).join('')}</ul>
           ${m.note ? `<div class="text-[11.5px] text-slate-400">ℹ️ ${esc(m.note)}</div>` : ''}
@@ -22924,13 +22962,13 @@
         const m = a.main;
         let h = `<div class="p-4 sm:p-5 rounded-2xl bg-cyan-950/40 border border-cyan-500/40 text-start space-y-2">`
           + (m.q ? `<div class="text-xs text-cyan-300/80">${esc(m.q)}</div>` : '')
-          + `<div class="text-base sm:text-lg font-extrabold text-white"><bdi dir="rtl">${esc(m.title)}</bdi></div>`
-          + m.lines.map(l => `<div class="text-sm sm:text-[15px] text-slate-200 leading-relaxed">${esc(l)}</div>`).join('')
+          + `<div class="text-base sm:text-lg font-extrabold text-white">${window.richDesc(m.title)}</div>`
+          + m.lines.map(l => `<div class="text-sm sm:text-[15px] text-slate-200 leading-relaxed">${window.richDesc(l)}</div>`).join('')
           + `<div class="text-[11px] text-cyan-300/70 pt-1">📚 ${esc(m.src)}</div></div>`;
         if (a.deck) h += `<details class="mt-2 rounded-2xl bg-slate-900/60 border border-slate-700 text-start"><summary class="cursor-pointer p-3 text-sm text-slate-300">📖 מה כתוב במצגת – ${esc(a.deck.src)}</summary>`
-          + `<div class="px-4 pb-3 space-y-1 text-[13px] text-slate-300 leading-relaxed">${a.deck.lines.map(l => `<div>${esc(l)}</div>`).join('')}</div></details>`;
+          + `<div class="px-4 pb-3 space-y-1 text-[13px] text-slate-300 leading-relaxed">${a.deck.lines.map(l => `<div>${window.bidiFmt(l)}</div>`).join('')}</div></details>`;
         if (a.more.length) h += `<details class="mt-2 rounded-2xl bg-slate-900/60 border border-slate-700 text-start"><summary class="cursor-pointer p-3 text-sm text-slate-300">🔎 עוד תוצאות קשורות (${a.more.length})</summary>`
-          + `<div class="px-4 pb-3 space-y-3">${a.more.map(x => `<div><div class="text-[13px] font-bold text-white"><bdi dir="rtl">${esc(x.t)}</bdi></div><div class="text-[13px] text-slate-300 leading-relaxed">${esc(x.x)}</div><div class="text-[11px] text-slate-500">${esc(x.src)}</div></div>`).join('')}</div></details>`;
+          + `<div class="px-4 pb-3 space-y-3">${a.more.map(x => `<div><div class="text-[13px] font-bold text-white">${window.bidiFmt(x.t)}</div><div class="text-[13px] text-slate-300 leading-relaxed">${window.richDesc(x.x)}</div><div class="text-[11px] text-slate-500">${esc(x.src)}</div></div>`).join('')}</div></details>`;
         box.innerHTML = h;
       };
       const mount = () => {
@@ -23235,7 +23273,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1796746409';
+      const BUILD = '1796748681';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
@@ -28925,7 +28963,7 @@
 
       // Question emoji & text
       document.getElementById('questionEmoji').textContent = qObj.emoji || '🔬';
-      document.getElementById('questionText').textContent = langData.q;
+      document.getElementById('questionText').innerHTML = window.bidiFmt(langData.q);
       renderVisualStage(qObj);
       if (GameState.mode === 'survival') document.getElementById('questionEmoji').classList.add('hidden');
 
@@ -29121,7 +29159,7 @@
       }
 
       // Show explanation
-      explanationText.textContent = expText;
+      explanationText.innerHTML = window.richDesc ? window.richDesc(expText) : '';
       // NEW: memory tip (why the structure is called that) for the structure the arrow pointed at
       {
         let tipBox = document.getElementById('memoryTip');
