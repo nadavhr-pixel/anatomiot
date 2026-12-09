@@ -18583,12 +18583,14 @@
         for (const o of shuffle(ACTIVE)) { if (NERVE[o] === n || sib(k, o)) continue; const g = grp(o); if (seen.has(g)) continue; seen.add(g); ds.push([g, g]); if (ds.length === 3) break; }
         return { k, kind: 'text', qhe: `איזה מהשרירים הבאים מעוצבב ע״י ה־${n}?`, qar: `أيّ من العضلات التالية يعصّبها ${n}؟`, opts: shuffle([[name, name], ...ds]), right: name, ltr: true };
       }
+      // v4.55: the options name only the movement – a muscle name in brackets gave the answer away (the explanation still names them)
+      const noMus = (t) => String(t).replace(/\s*\(([^()]*)\)/g, (m, x) => (/[A-Za-z]/.test(x) || (/[\u0600-\u06FF]/.test(x) && !/انحراف/.test(x))) ? '' : m).replace(/\s+/g, ' ').trim();
       function qInjury(k) {           // nerve injury → weak movement
         const n = NERVE[k], I = INJ[n]; if (!I) return null;
         const others = shuffle(Object.keys(INJ).filter(x => x !== n && INJ[x][2].some(m => ACTIVE.includes(m)))).slice(0, 3);
         if (others.length < 3) return null;
         return { k, kind: 'text', qhe: `לאחר פגיעה ב־${n}, איזו תנועה תיחלש בעיקר?`, qar: `بعد إصابة ${n}، أيّ حركة تضعف أساساً؟`,
-          opts: shuffle([[I[0], I[1]], ...others.map(x => [INJ[x][0], INJ[x][1]])]), right: I[0], exp: true, inj: true };
+          opts: shuffle([[noMus(I[0]), noMus(I[1])], ...others.map(x => [noMus(INJ[x][0]), noMus(INJ[x][1])])]), right: noMus(I[0]), exp: true, inj: true };
       }
       // ---- v4.21: brachial plexus (deck "גפיים עליונות 3") ----
       const PX = {   // nerve: [name, cord, roots, space]
@@ -23275,7 +23277,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1796804087';
+      const BUILD = '1796804230';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
