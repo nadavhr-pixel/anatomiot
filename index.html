@@ -10445,10 +10445,12 @@
       if (C.layout) view.objs.forEach(o => v3PaintMesh(o.name, spec && spec.m && spec.m.includes(o.name) ? { whole: true } : null, { layout: true, base: v3Base(view, o.name) }));
       else {
         // structures listed in "see" turn see-through so a deep target (insula, globus pallidus…) can be seen
-        const see = (spec && spec.see) || [];
+        const see = ((spec && spec.see) || []).concat(!spec && C.quietHide ? C.quietHide : []);   // v4.57: large sheets stay see-through in the overview
         // a part with "focus" (the hand) shows only its own bones, framed close
         const F = spec && spec.focus; view.focus = F || null; view.focusKey = F ? F.key : '';
-        (view.allSolid || view.solid).forEach(m => { m.visible = !F || F.meshes.includes(m.userData.name); });
+        // v4.57: "quiet" meshes (origin / insertion patches) – all of them in the overview; once a part is chosen only its own stay
+        const Q = C.quiet ? new Set(C.quiet) : null, own = spec ? new Set((spec.m || []).concat(spec.keep || [])) : null;
+        (view.allSolid || view.solid).forEach(m => { const n = m.userData.name; m.visible = (!F || F.meshes.includes(n)) && (!Q || !own || !Q.has(n) || own.has(n)) });
         view.ghosts.forEach(m => { m.visible = !F; });
         view.solid = (view.allSolid || view.solid).filter(m => m.visible && !see.includes(m.userData.name));
         (view.allSolid || []).forEach(m => {
@@ -17986,6 +17988,12 @@
           if (!parts['o_' + r[2]]) { parts['o_' + r[2]] = attPart(k, 'o'); base[r[2]] = RED; meshes.push(r[2]); }
           if (!parts['i_' + r[3]]) { parts['i_' + r[3]] = attPart(k, 'i'); base[r[3]] = BLUE; meshes.push(r[3]); } });
         Object.assign(parts, extraParts || {});
+        // v4.57: choosing an origin / insertion shows only that patch on the bone and turns the stage's muscles see-through;
+        // choosing a muscle keeps just its own two patches
+        const musM = keys.map(k => byKey[k][1]), quiet = [];
+        keys.forEach(k => { const r = byKey[k]; quiet.push(r[2], r[3]); if (parts[k] && parts[k].p3) parts[k].p3.keep = [r[2], r[3]]; });
+        Object.values(parts).forEach(pt => { if (pt.kind === 'attach' && pt.p3) pt.p3.see = [...new Set((pt.p3.see || []).concat(musM))]; });
+        d3 = Object.assign({ quiet: [...new Set(quiet)], quietHide: quiet.filter(n => n === 'fa_i_pl') }, d3 || {});   // the palmar aponeurosis is a large sheet – only when asked for
         VIS_DIAGRAMS[id] = { topic: 'shmus', vb: [400, 300], ask: ASK, noPointer: false, title: { he, ar }, svg: FALLBACK, parts,
           d3: Object.assign({ pack: 'shm', packs: ['ligs', 'mus'], meshes: [...new Set(meshes)], base, baseAll: BONEC, pickR: 12, aspect: 0.95, views: ['anterior', 'posterior', 'lateral', 'medial', 'superior'] }, d3) };
       };
@@ -23317,7 +23325,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1796806529';
+      const BUILD = '1796806742';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
