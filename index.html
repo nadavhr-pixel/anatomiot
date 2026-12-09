@@ -18526,10 +18526,16 @@
         [NV.lt]: ['משיכת השכמה קדימה־לטרלית וסיבוב השכמה לטרלית (Serratus anterior)', 'سحب لوح الكتف للأمام والوحشي وتدويره للوحشي (المنشارية الأمامية)', ['serr']],
         [NV.acc]: ['הרמת השכמה באלכסון וסיבוב ה־Glenoid כלפי מעלה (Trapezius)', 'رفع لوح الكتف مائلاً وتدوير الحقانية للأعلى (شبه المنحرفة)', ['trD', 'trT', 'trA']],
         [NV.ds]: ['ייצוב השכמה ומשיכתה מדיאלית־למעלה עם הזזת ה־Inferior angle מדיאלית (Levator scapulae, Rhomboids)', 'تثبيت لوح الكتف وسحبه إنسياً وللأعلى مع تحريك الزاوية السفلية إنسياً (الرافعة والمعينيتان)', ['lev', 'rhMin', 'rhMaj']],
-        [NV.td]: ['אקסטנציה של הכתף ("שריר השיעול" – Latissimus dorsi)', 'بسط الكتف ("عضلة السعال" – العريضة الظهرية)', ['lat']],
+        [NV.td]: ['אקסטנציה של הכתף (Latissimus dorsi – "שריר השיעול")', 'بسط الكتف (العريضة الظهرية – "عضلة السعال")', ['lat']],
         [NV.med]: ['פרונציה של האמה ופלקסיה של האצבעות והאגודל (PT, ‏FDS, ‏FPL)', 'كبّ الساعد وثني الأصابع والإبهام', ['pt', 'fds', 'fpl', 'pq']],
         [NV.uln]: ['פלקסיה ואדוקציה (סטייה אולנרית) של שורש כף היד (FCU)', 'ثني الرسغ وتقريبه (انحراف زندي)', ['fcu']]
       };
+      // v4.58: every movement each nerve's muscles do (from the tables) – two options that share one are never offered together
+      const MOVES = { [NV.ax]: ['abd', 'er', 'flexS', 'extS'], [NV.mc]: ['flexE', 'sup', 'flexS'], [NV.rad]: ['extE', 'extS'], [NV.supra]: ['abd', 'er'], [NV.sub]: ['ir'],
+        [NV.pec]: ['add', 'ir', 'flexS'], [NV.lt]: ['protr', 'upRot'], [NV.acc]: ['elev', 'upRot', 'retr'], [NV.ds]: ['retr', 'elev', 'downRot'], [NV.td]: ['extS', 'ir', 'add'],
+        [NV.med]: ['pron', 'flexW', 'flexF', 'flexE'], [NV.uln]: ['flexW', 'addW'] };
+      const clash = (a, b) => { const A = MOVES[a] || [], B = MOVES[b] || []; return A.some(x => B.includes(x)); };
+      const apart = (list, n) => { const out = []; for (const x of list) { if (!out.some(y => clash(x, y))) out.push(x); if (out.length === n) break; } return out; };   // distractors that don't overlap each other either
       // pairs that must not stand as distractors for each other (overlapping sites, actions or nerves)
       const SIBP = [['pt', 'fcr'], ['pt', 'pl'], ['fcr', 'pl'], ['fcr', 'fcu'], ['pl', 'fcu'], ['pt', 'fds'], ['fcr', 'fds'], ['pl', 'fds'], ['fds', 'fdp'], ['pt', 'pq'], ['lat', 'tmaj'], ['lat', 'trA'], ['trT', 'rhMaj'], ['subs', 'tmaj'], ['pmin', 'pC'], ['pmin', 'pS'], ['pmin', 'pA'], ['coraco', 'pmin'], ['bicS', 'pmin'], ['dA', 'trT'], ['dS', 'trA'], ['dC', 'trD'], ['trD', 'rhMin'], ['subcl', 'serr'], ['pmin', 'serr']];
       const SIB = {}; SIBP.forEach(([a, b]) => { (SIB[a] = SIB[a] || new Set()).add(b); (SIB[b] = SIB[b] || new Set()).add(a); });
@@ -18596,7 +18602,7 @@
       const noMus = (t) => String(t).replace(/\s*\(([^()]*)\)/g, (m, x) => (/[A-Za-z]/.test(x) || (/[\u0600-\u06FF]/.test(x) && !/انحراف/.test(x))) ? '' : m).replace(/\s+/g, ' ').trim();
       function qInjury(k) {           // nerve injury → weak movement
         const n = NERVE[k], I = INJ[n]; if (!I) return null;
-        const others = shuffle(Object.keys(INJ).filter(x => x !== n && INJ[x][2].some(m => ACTIVE.includes(m)))).slice(0, 3);
+        const others = apart(shuffle(Object.keys(INJ).filter(x => x !== n && !clash(x, n) && INJ[x][2].some(m => ACTIVE.includes(m)))), 3);
         if (others.length < 3) return null;
         return { k, kind: 'text', qhe: `לאחר פגיעה ב־${n}, איזו תנועה תיחלש בעיקר?`, qar: `بعد إصابة ${n}، أيّ حركة تضعف أساساً؟`,
           opts: shuffle([[noMus(I[0]), noMus(I[1])], ...others.map(x => [noMus(INJ[x][0]), noMus(INJ[x][1])])]), right: noMus(I[0]), exp: true, inj: true };
@@ -18646,8 +18652,10 @@
       function qRootWeak() {
         const [lab, R] = pick(ROOTSETS), hit = [], miss = [], seen = new Set();
         shuffle(INJK).forEach(k => { const r = ROOTN(NV[k]), act = noMus(INJ[NV[k]][0]); if (!r || seen.has(act)) return; seen.add(act); (r.some(x => R.includes(x)) ? hit : miss).push(k); });
+        const ok = miss.filter(k => !hit.some(h => clash(NV[k], NV[h]))); miss.length = 0; miss.push(...ok);   // v4.58: a spared movement must really be spared
         const neg = miss.length < 3; if (neg ? (hit.length < 3 || !miss.length) : !hit.length) return null;
-        const right = neg ? miss[0] : hit[0], ds = (neg ? hit : miss).slice(0, 3), o = (k) => [noMus(INJ[NV[k]][0]), noMus(INJ[NV[k]][1])];
+        const right = neg ? miss[0] : hit[0], ds = apart((neg ? hit : miss).map(k => NV[k]), 3).map(n => INJK.find(x => NV[x] === n)), o = (k) => [noMus(INJ[NV[k]][0]), noMus(INJ[NV[k]][1])];
+        if (ds.length < 3) return null;
         const line = (k) => `${NV[k].split(' / ')[0]} (${(NV[k].match(/\(([^()]*)\)\s*$/) || ['', ''])[1]})`;
         return { k: NV[right].split(' / ')[0], nv: true, kind: 'text',
           qhe: neg ? `לאחר פגיעה בשורשים ${lab} (ביציאתם מעמוד השדרה הצווארי), איזו תנועה לא צפויה להיחלש?` : `לאחר פגיעה בשורשים ${lab} (ביציאתם מעמוד השדרה הצווארי), איזו תנועה עלולה להיחלש?`,
@@ -18660,7 +18668,8 @@
       function qSpaceWeak() {
         const sp = pick(Object.keys(SPN)), k = SPN[sp], I = INJ[NV[k]]; if (!I) return null;
         const CLOSE = { ax: ['supra'], supra: ['ax'] };   // both abduct + rotate externally – never side by side
-        const others = shuffle(INJK.filter(x => x !== k && !(CLOSE[k] || []).includes(x) && noMus(INJ[NV[x]][0]) !== noMus(I[0]))).slice(0, 3);
+        const others = apart(shuffle(INJK.filter(x => x !== k && !(CLOSE[k] || []).includes(x) && !clash(NV[x], NV[k]) && noMus(INJ[NV[x]][0]) !== noMus(I[0]))).map(x => NV[x]), 3).map(n => INJK.find(x => NV[x] === n));
+        if (others.length < 3) return null;
         return { k: NV[k].split(' / ')[0], nv: true, kind: 'text', qhe: `לחץ על העצב שעובר דרך ה־${SPACE[sp][0]} יחליש בעיקר איזו תנועה?`, qar: `الضغط على العصب الذي يمرّ عبر ${SPACE[sp][1]} يُضعف أساساً أيّ حركة؟`,
           opts: shuffle([[noMus(I[0]), noMus(I[1])], ...others.map(x => [noMus(INJ[NV[x]][0]), noMus(INJ[NV[x]][1])])]), right: noMus(I[0]),
           ex: [`דרך ה־${SPACE[sp][0]} עובר ה־${NV[k].split(' / ')[0]} פגיעה בו מחלישה בעיקר: ${I[0]}.`, `يمرّ عبر ${SPACE[sp][1]} ${NV[k].split(' / ')[0]}. إصابته تُضعف: ${I[1]}.`] };
@@ -23325,7 +23334,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1796806742';
+      const BUILD = '1796807642';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
