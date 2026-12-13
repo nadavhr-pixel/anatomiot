@@ -23358,7 +23358,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1797166643';
+      const BUILD = '1797168318';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
@@ -23678,6 +23678,12 @@
             (users || []).forEach(u => Object.entries(u.q || {}).forEach(([q, v]) => { Q[q] = Q[q] || [0, 0]; Q[q][0] += +v[0] || 0; Q[q][1] += +v[1] || 0; }));
             const ids = Object.entries(Q).filter(([, v]) => v[0] >= ST_MIN_ANS && v[1] / v[0] >= ST_THRESH).map(([k]) => k).sort();
             if (ids.length && LB.db) LB.db.collection('meta').doc('easyq').set({ ids, n: ids.length, updated: new Date().toISOString() }).catch(() => { });
+            // v4.63: aggregate per-question class numbers (no names): [distinct players, answers, correct] – meta/qstats
+            try {
+              const P = {}; (users || []).forEach(u => Object.entries(u.q || {}).forEach(([q, v]) => { if (+v[0] > 0) P[q] = (P[q] || 0) + 1; }));
+              const st = {}; Object.entries(Q).forEach(([k, v]) => { st[k] = [P[k] || 0, +v[0] || 0, +v[1] || 0]; });
+              if (LB.db && Object.keys(st).length) LB.db.collection('meta').doc('qstats').set({ s: JSON.stringify(st), n: Object.keys(st).length, updated: new Date().toISOString() }).catch(e => console.warn('qstats', e && e.message));
+            } catch (e) { }
             EASY = new Set(ids); try { localStorage.setItem('easyq_v1', JSON.stringify(ids)); } catch (e) { }
           } catch (e) { }
           return html;
