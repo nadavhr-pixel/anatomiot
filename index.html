@@ -17688,7 +17688,7 @@
     // on the mode screen the player answers on all of anatomy or on any mix of topics (checkboxes), then starts.
     // The pool of practice, survival (with its recent-decks rule) and timed is filtered; the scoring rules are unchanged.
     (function () {
-      const R = {"ul":[[206,220],[283,339],350,[370,384],[433,462],[476,547],[606,655]],"ax":[[191,205],[221,282],[340,349],[351,369],[385,400],[463,475],[548,605]],"intro":[[1,190],[401,432]]};
+      const R = {"ul":[41,56,129,132,[134,135],140,[142,152],169,[206,219],[283,293],[295,309],[312,339],350,[370,384],[433,441],[443,462],[476,485],[488,515],[517,547],[575,579],592,595,[606,655]],"ax":[47,[57,58],122,141,[161,162],[191,205],[221,282],[340,349],[351,369],[385,400],[463,475],516,[548,574],[580,591],[593,594],[596,605]],"intro":[[1,40],[42,46],[48,55],[59,121],[123,128],[130,131],133,[136,139],[153,160],[163,168],[170,190],220,294,[310,311],[401,432],442,[486,487]]};   // v4.75: reclassified by content (questions/classify_anat2.py)
       const CLS = {}; Object.entries(R).forEach(([c, list]) => list.forEach(x => { const [a, b] = Array.isArray(x) ? x : [x, x]; for (let n = a; n <= b; n++) { CLS['anat_' + n] = c; if (n < 10) CLS['anat_0' + n] = c; } }));
       window.ANAT_CLS = CLS;
       const TOP = [['ul', '🦾', 'גפה עליונה', 'الطرف العلوي'], ['ax', '🦴', 'שלד אקסיאלי', 'الهيكل المحوري'], ['intro', '📖', 'מבוא לאנטומיה', 'مقدمة في التشريح']];
@@ -17701,6 +17701,7 @@
       const visible = (q) => q && !(window.TRIVIA_HIDE && TRIVIA_HIDE.has(q.id));
       const count = (c) => QUESTIONS_DATA.anatomy.filter(q => visible(q) && (CLS[q.id] || 'intro') === c).length;
       window.anatTopicKey = () => active() ? '_' + chosen().join('+') : '';
+      window.anatTopicAllows = (q) => !active() || chosen().includes(CLS[q && q.id] || 'intro');
       function paint() {
         const box = document.getElementById('anatTopicPick'); if (!box) return;
         const on = GameState.topic === 'anatomy' && !GameState.groupQuiz;
@@ -23825,7 +23826,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1797426396';
+      const BUILD = '1797443400';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
@@ -24121,7 +24122,7 @@
           if (GameState.mode !== 'survival' || GameState.groupQuiz || !Array.isArray(pool)) return pool;
           const ids = new Set(pool.map(q => q && q.id));
           // spare questions of the same topic that the class does not find easy
-          const spare = srcTopics(GameState.topic).flatMap(t => QUESTIONS_DATA[t] || []).filter(q => usable(q) && !EASY.has(q.id) && !meEasy(q.id) && !ids.has(q.id));
+          const spare = srcTopics(GameState.topic).flatMap(t => QUESTIONS_DATA[t] || []).filter(q => usable(q) && !EASY.has(q.id) && !meEasy(q.id) && !ids.has(q.id) && (!window.anatTopicAllows || window.anatTopicAllows(q)));   // v4.75: spares stay inside the chosen anatomy topics
           for (let i = spare.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [spare[i], spare[j]] = [spare[j], spare[i]]; }
           // keep the "latest decks" balance of survival: a recent question is replaced by a recent one when possible
           const rec = (q) => typeof window.isRecentQ === 'function' && window.isRecentQ(q);
@@ -24163,7 +24164,7 @@
         && GameState.lives <= 0 && GameState.currentIndex < GameState.sessionQuestions.length - 1;
       const pickRescue = () => {
         const seen = new Set(GameState.sessionQuestions.map(q => q && q.id));
-        const all = srcTopics(GameState.topic).flatMap(t => QUESTIONS_DATA[t] || []).filter(usable);
+        const all = srcTopics(GameState.topic).flatMap(t => QUESTIONS_DATA[t] || []).filter(q => usable(q) && (!window.anatTopicAllows || window.anatTopicAllows(q)));
         let c = all.filter(q => !seen.has(q.id) && !EASY.has(q.id) && !meEasy(q.id));
         if (!c.length) c = all.filter(q => !seen.has(q.id));
         if (!c.length) c = all;
