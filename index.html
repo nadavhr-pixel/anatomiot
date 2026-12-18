@@ -17946,7 +17946,7 @@
           const yours = none ? `<div class="text-slate-400">${esc(L('לא ענית על השאלה.', 'لم تُجب عن السؤال.'))}</div>` : `<div class="${ok ? 'text-emerald-300' : 'text-rose-300'}"><b>${esc(L('התשובה שלך', 'إجابتك'))} (${letterOf(it.pick)}):</b> ${fmt(d.o[it.pick])}</div>`;
           const right = ok ? '' : `<div class="text-emerald-300"><b>${esc(L('התשובה הנכונה', 'الإجابة الصحيحة'))} (${letterOf(0)}):</b> ${fmt(d.o[0])}</div>`;
           const why = ok ? `<div class="mt-2 p-3 rounded-xl bg-emerald-950/40 border border-emerald-800/60 text-slate-200"><b class="text-emerald-300">✔️ ${esc(L('צדקת:', 'أصبت:'))}</b> ${fmt(d.exp)}</div>`
-            : `${''/* v4.84 (owner): no "why your answer is wrong" – only the right answer and its explanation */}
+            : `${none || !d.why[it.pick] ? '' : `<div class="mt-2 p-3 rounded-xl bg-rose-950/40 border border-rose-800/60 text-slate-200"><b class="text-rose-300">✘ ${esc(L('למה התשובה שבחרת שגויה:', 'لماذا إجابتك خاطئة:'))}</b> ${fmt(d.why[it.pick])}</div>`}
                <div class="mt-2 p-3 rounded-xl bg-emerald-950/40 border border-emerald-800/60 text-slate-200"><b class="text-emerald-300">✔️ ${esc(L('למה זו התשובה הנכונה:', 'لماذا هذه هي الإجابة الصحيحة:'))}</b> ${fmt(d.exp)}</div>`;
           return `<li class="p-4 rounded-2xl border ${ok ? 'border-emerald-700/50 bg-emerald-950/10' : 'border-rose-700/50 bg-rose-950/10'} space-y-1.5 text-sm">
             <div class="flex items-start gap-2"><span class="shrink-0 w-7 h-7 rounded-lg flex items-center justify-center font-black ${ok ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">${ok ? '✓' : '✗'}</span>
@@ -23993,7 +23993,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1797617901';
+      const BUILD = '1797618062';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
