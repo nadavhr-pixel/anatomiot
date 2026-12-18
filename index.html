@@ -23568,13 +23568,13 @@
             const nerve = (/^fa_(br|ecr|ed|ecu|sup|apl|ep|ei)/.test(r[1]) ? r[11] : null) || (Z.NERVE && Z.NERVE[r[0]]) || r[11];   // v4.74: the posterior compartment keeps its table roots
             const tb = (Z.TABLES || []).find(t => t.rows.some(x => x[0] === r[0]));
             CARDS.push({ k: 'muscle', key: r[0], t: `${r[4]} – ${r[5]}`, x: `${r[4]} ${r[5]} Origin מוצא ${r[7]} Insertion אחז ${r[9]} עצבוב ${nerve} פעולה ${r[12]}`,
-              rows: [['Origin', r[7]], ['Insertion', r[9]], ['עצבוב', nerve], ['פעולה', r[12]]], src: tb ? `${tb.t} – מצגת "${/^Table 20/.test(tb.t) ? 'שרירי מרפק ואמה' : 'גפיים עליונות 2'}"` : 'מצגת "גפיים עליונות 2"' });
+              rows: [['Origin', r[7]], ['Insertion', r[9]], ['עצבוב', nerve], ['פעולה', enAct(r[0]) || r[12]]], src: tb ? `${tb.t} – מצגת "${/^Table 20/.test(tb.t) ? 'שרירי מרפק ואמה' : 'גפיים עליונות 2'}"` : 'מצגת "גפיים עליונות 2"' });
           });
         } catch (e) { }
         // 2b. v4.44: the neck & thoracic-wall muscles of "בנה את השלד האקסיאלי"
         try { const AT = window.AXBuild && window.AXBuild.T; Object.entries(AT || {}).forEach(([k, r]) => CARDS.push({ k: 'muscle', key: 'ax_' + k, t: `${r[0]} – ${r[1]}`,
           x: `${r[0]} ${r[1]} Origin מוצא ${r[2]} Insertion אחז ${r[3]} עצבוב ${r[4]} פעולה ${r[5]} ${r[6]} אספקת דם ${r[7]}`,
-          rows: [['Origin', r[2]], ['Insertion', r[3]], ['עצבוב', r[4]], ['פעולה', r[5]], ['תנועה ומישור', r[6]], ['אספקת דם', r[7]]], src: 'מצגת "שרירים בעמוד השדרה"' })); } catch (e) { }
+          rows: [['Origin', r[2]], ['Insertion', r[3]], ['עצבוב', r[4]], ['פעולה', enAct(k) || r[5]], ['תנועה ומישור', r[6]], ['אספקת דם', r[7]]], src: 'מצגת "שרירים בעמוד השדרה"' })); } catch (e) { }
         // 3. structures of the interactive modes
         const seen = new Map();
         try {
@@ -23635,17 +23635,19 @@
           eic: ['external intercostal', 'בין צלעי חיצוני'], iic: ['internal intercostal', 'בין צלעי פנימי'], imc: ['innermost', 'פנימי ביותר'], sbc: ['subcostal', 'תת צלעי'], tth: ['transversus thoracis'] };
         const hits = Object.entries(AT).map(([k, r]) => ({ k, r, len: Math.max(0, ...[norm(r[0]), norm(r[1]), ...(AL[k] || []).map(norm)].filter(x => x.length > 2 && q.includes(x)).map(x => x.length)) })).filter(o => o.len > 0).sort((a, b) => b.len - a.len);
         if (!hits.length) return null;
-        const r = hits[0].r, F = { o: ['Origin', r[2]], i: ['Insertion', r[3]], n: ['עצבוב', r[4]], a: ['פעולה', r[5] + ' (' + r[6] + ')'] };
+        const r = hits[0].r, F = { o: ['Origin', r[2]], i: ['Insertion', r[3]], n: ['עצבוב', r[4]], a: ['פעולה', enAct(hits[0].k) || (r[5] + ' (' + r[6] + ')')] };
         const field = INTENT.o.test(q) ? 'o' : INTENT.i.test(q) ? 'i' : INTENT.n.test(q) ? 'n' : INTENT.a.test(q) ? 'a' : /דם|עורק|blood|arter/.test(q) ? 'b' : null;
         const src = 'מצגת "שרירים בעמוד השדרה"';
         if (field === 'b') return { title: `${r[0]} – ${r[1]}`, lines: ['אספקת דם: ' + r[7]], src, kind: 'muscle' };
         if (field) return { title: `${r[0]} – ${r[1]}`, lines: [`${F[field][0]}: ${F[field][1]}`], src, kind: 'muscle' };
         return { title: `${r[0]} – ${r[1]}`, lines: ['o', 'i', 'n', 'a'].map(f => `${F[f][0]}: ${F[f][1]}`).concat(['אספקת דם: ' + r[7]]), src, kind: 'muscle' };
       };
+      // v4.89: movements in professional terms – the English (Thieme) table rows of the same muscle
+      const enAct = (k) => { for (const Z of [window.ShmQuiz, window.AXQuiz]) for (const t of ((Z && Z.TABLES) || [])) { const r = t.rows.find(x => x[0] === k); if (r && r[5]) return r[5]; } return null; };
       const INT_DMG = /פגיעה|נפגע|נפגעת|נזק|lesion|injur|שיתוק|משותק|קורה כש|קורה אם|נחתך|חתך/;
       const lesion = (nerve, rows, src) => {
         const names = [...new Set(rows.map(r => r[0]))];
-        const acts = []; rows.forEach(([n0, a, full]) => { const n = full || n0; const x = String(a || '').split(/[.;]/)[0].trim(); if (x && !acts.some(y => y[1] === x)) acts.push([n, x]); });   // label each movement with the muscle (part) that makes it
+        const acts = []; rows.forEach(([n0, a, full]) => { const n = full || n0; const x = String(a || '').trim(); if (x && !acts.some(y => y[1] === x)) acts.push([n, x]); });   // label each movement with the muscle (part) that makes it
         return { title: `פגיעה ב־${String(nerve).split(' / ')[0].replace(/^ה־/, '').replace(/\s*\(.*$/, '')}: ${names.length > 1 ? 'השרירים' : 'השריר'} ${names.join(', ')} ${names.length > 1 ? 'ייחלשו או ישותקו' : 'ייחלש או ישותק'}`,
           lines: ['מה ייחלש:', ...acts.slice(0, 8).map(([n, a]) => `• ${a} (${n})`)], src, kind: 'lesion', nerve };
       };
@@ -23667,19 +23669,19 @@
           if (!keys.length) return null;
           const names = [...new Set(keys.map(k => T.byKey[k][4]))];
           // v4.89: "what happens when the nerve is injured" – the muscles it supplies and the movements that weaken
-          if (isDmg) return lesion(nv.n, keys.map(k => { const r = T.byKey[k]; return [r[4].split(' – ')[0], r[12], r[4]]; }), tbl(keys));
+          if (isDmg) return lesion(nv.n, keys.map(k => { const r = T.byKey[k]; return [r[4].split(' – ')[0], enAct(k) || r[12], r[4]]; }), tbl(keys));
           return { title: `${nv.n}`, lines: [`מעצבב את: ${names.join(', ')}.`], src: tbl(keys), kind: 'muscle' };
         }
         if (!musc.length && isDmg) {   // axial nerves (Phrenic…) from the "שרירים בעמוד השדרה" table
           const AT = window.AXBuild && window.AXBuild.T, lt = q.split(' ').filter(w => /^[a-z]{5,}$/.test(w) && !/^(nerve|nerves|muscle)$/.test(w));
           const rows = AT && lt.length ? Object.values(AT).filter(r => lt.some(w => norm(r[4]).includes(w))) : [];
-          if (rows.length) { const nn = rows[0][4]; return lesion(nn, rows.map(r => [r[0], r[5]]), 'מצגת "שרירים בעמוד השדרה"'); }
+          if (rows.length) { const nn = rows[0][4]; return lesion(nn, Object.entries(AT).filter(([, r]) => rows.includes(r)).map(([k, r]) => [r[0], enAct(k) || r[5]]), 'מצגת "שרירים בעמוד השדרה"'); }
         }
         if (!musc.length) return axAnswer(q);
         const top = musc.filter(m => m.len === musc[0].len).map(m => m.r);
         // a group name (Deltoid, Trapezius…) gives all its parts
         const field = INTENT.o.test(q) ? 'o' : INTENT.i.test(q) ? 'i' : INTENT.n.test(q) ? 'n' : INTENT.a.test(q) ? 'a' : null;
-        const val = (r, f) => f === 'o' ? r[7] : f === 'i' ? r[9] : f === 'n' ? ((/^fa_(br|ecr|ed|ecu|sup|apl|ep|ei)/.test(r[1]) ? r[11] : null) || (Z.NERVE && Z.NERVE[r[0]]) || r[11]) : r[12];
+        const val = (r, f) => f === 'o' ? r[7] : f === 'i' ? r[9] : f === 'n' ? ((/^fa_(br|ecr|ed|ecu|sup|apl|ep|ei)/.test(r[1]) ? r[11] : null) || (Z.NERVE && Z.NERVE[r[0]]) || r[11]) : (enAct(r[0]) || r[12]);
         const LBL = { o: 'Origin', i: 'Insertion', n: 'עצבוב', a: 'פעולה' };
         if (field) return { title: top.length > 1 ? top.map(r => r[4]).join(' · ') : `${top[0][4]} – ${top[0][5]}`, lines: top.map(r => `${top.length > 1 ? r[4] + ' – ' : ''}${LBL[field]}: ${val(r, field)}`), src: tbl(top.map(r => r[0])), kind: 'muscle' };
         const r = top[0];
@@ -24141,7 +24143,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1797627139';
+      const BUILD = '1797627620';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
