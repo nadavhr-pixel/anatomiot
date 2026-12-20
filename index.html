@@ -9927,8 +9927,8 @@
       const lang = GameState.lang;
       const D = VIS_DIAGRAMS[VisExplore.diag];
       const topic = VisExplore.topic;
-      const titles = { muscle: 'vexTitleMuscle', bone: 'vexTitleBone', limbs: 'vexTitleLimbs', brain: 'vexTitleBrain', spine: 'vexTitleSpine', menin: 'vexTitleMenin', trk: 'vexTitleTrk', eye: 'vexTitleEye', joints: 'vexTitleJoints', ligs: 'vexTitleLigs', shmus: 'vexTitleShmus', shmap: 'vexTitleShmap', ulnv: 'vexTitleUlnv', axial: 'vexTitleAxial', thorax: 'vexTitleThorax', axligs: 'vexTitleAxligs', axmus: 'vexTitleAxmus', tissue: 'vexTitleTissue', motion: 'vexTitleMotion' };
-      const hints = { muscle: 'vexHintMuscle', bone: 'vexHintMuscle', limbs: 'vexHintLimbs', brain: 'vexHintBrain', spine: 'vexHintSpine', menin: 'vexHintMenin', trk: 'vexHintTrk', eye: 'vexHintEye', joints: 'vexHintJoints', ligs: 'vexHintLigs', shmus: 'vexHintShmus', shmap: 'vexHintShmap', ulnv: 'vexHintUlnv', axial: 'vexHintAxial', thorax: 'vexHintThorax', axligs: 'vexHintAxligs', axmus: 'vexHintAxmus', tissue: 'vexHintTissue', motion: 'vexHintMotion' };
+      const titles = { muscle: 'vexTitleMuscle', bone: 'vexTitleBone', limbs: 'vexTitleLimbs', brain: 'vexTitleBrain', spine: 'vexTitleSpine', menin: 'vexTitleMenin', trk: 'vexTitleTrk', eye: 'vexTitleEye', joints: 'vexTitleJoints', ligs: 'vexTitleLigs', shmus: 'vexTitleShmus', shmap: 'vexTitleShmap', ulnv: 'vexTitleUlnv', axial: 'vexTitleAxial', thorax: 'vexTitleThorax', skull: 'vexTitleSkull', axligs: 'vexTitleAxligs', axmus: 'vexTitleAxmus', tissue: 'vexTitleTissue', motion: 'vexTitleMotion' };
+      const hints = { muscle: 'vexHintMuscle', bone: 'vexHintMuscle', limbs: 'vexHintLimbs', brain: 'vexHintBrain', spine: 'vexHintSpine', menin: 'vexHintMenin', trk: 'vexHintTrk', eye: 'vexHintEye', joints: 'vexHintJoints', ligs: 'vexHintLigs', shmus: 'vexHintShmus', shmap: 'vexHintShmap', ulnv: 'vexHintUlnv', axial: 'vexHintAxial', thorax: 'vexHintThorax', skull: 'vexHintSkull', axligs: 'vexHintAxligs', axmus: 'vexHintAxmus', tissue: 'vexHintTissue', motion: 'vexHintMotion' };
       document.getElementById('vexTitle').textContent = visT(titles[topic]);
       document.getElementById('vexHint').textContent = visT(hints[topic]);
 
@@ -17454,7 +17454,7 @@
       const GROUPS = [
         { k: 'intro', lbl: 'visGrpIntro', subs: ['tissue', 'muscle', 'bone', 'ossif', 'motion', 'joints'] },
         { k: 'limbs', lbl: 'visGrpLimbs', subs: ['limbs', 'shmap', 'ligs', 'shmus', 'shmquiz', 'ulbuild'] /* v4.38: 'ulnv' (nerves & vessels) hidden until it is reworked */ },
-        { k: 'axial', lbl: 'visGrpAxial', subs: ['axial', 'thorax', 'axligs', 'axmus', 'axmquiz', 'axbuild'] }
+        { k: 'axial', lbl: 'visGrpAxial', subs: ['axial', 'skull', 'thorax', 'axligs', 'axmus', 'axmquiz', 'axbuild'] }
       ];
       const grpOf = (sub) => (GROUPS.find(g => g.subs.includes(sub)) || GROUPS[0]).k;
       let openGrp = null;
@@ -20536,7 +20536,7 @@
     // Subcostales, the Phrenic nerves and the cervical-plexus twigs are drawn. Same UX as "בנה את הגפה": skeleton → add muscles one by one,
     // nerves / arteries / veins / what passes the diaphragm on demand.
     (function () {
-      (window.__LAZY = window.__LAZY || {})['AX_PACK'] = 'packs/ax_pack.f3a93b449b.js';
+      (window.__LAZY = window.__LAZY || {})['AX_PACK'] = 'packs/ax_pack.13a424ba13.js';
       const MUSC = [0.80, 0.37, 0.33], SELC = [0.99, 0.70, 0.12], BONEC = [0.90, 0.86, 0.76], NERVE_C = [0.98, 0.84, 0.18], ART_C = [0.86, 0.15, 0.17], VEIN_C = [0.18, 0.36, 0.86], ESO_C = [0.93, 0.62, 0.66];
       // name he, name en, origin, insertion, innervation, action, movement & plane, blood supply
       const T = {
@@ -20654,7 +20654,18 @@
           'Intercostal nn. (T7–T12), ה־Iliohypogastric n. וה־Ilioinguinal n.',
           'חד־צדדי: כפיפת הגו לאותו צד וסיבוב הגו לאותו צד – יחד עם ה־External oblique של הצד הנגדי · דו־צדדי: כפיפת הגו, דחיסת הבטן וייצוב האגן', 'כפיפה – מישור סגיטלי · כפיפה צידית – מישור פרונטלי · סיבוב – מישור טרנסברסלי', 'ה־Lower posterior intercostal, ה־Superior / Inferior epigastric וה־Deep circumflex iliac arteries'],
         ta: ['Transversus abdominis', 'הרוחבי הבטני', 'סחוסי צלעות 7–12 (המשטח הפנימי), ה־Thoracolumbar fascia (השכבה העמוקה), ה־Iliac crest, ה־Anterior superior iliac spine (Inner lip) וה־Iliopsoas fascia', 'ה־Linea alba וה־Pubic crest',
-          'Intercostal nn. (T7–T12), ה־Iliohypogastric n. וה־Ilioinguinal n.', 'חד־צדדי: סיבוב הגו לאותו צד · דו־צדדי: דחיסת הבטן', 'סיבוב – מישור טרנסברסלי', 'ה־Lower posterior intercostal, ה־Superior / Inferior epigastric וה־Deep circumflex iliac arteries']
+          'Intercostal nn. (T7–T12), ה־Iliohypogastric n. וה־Ilioinguinal n.', 'חד־צדדי: סיבוב הגו לאותו צד · דו־צדדי: דחיסת הבטן', 'סיבוב – מישור טרנסברסלי', 'ה־Lower posterior intercostal, ה־Superior / Inferior epigastric וה־Deep circumflex iliac arteries'],
+        // v4.98: deck "שרירים בבטן ואגן" slides 13–16 – posterior abdominal wall (Table 11.2) and pelvic floor (Table 6.3)
+        pso: ['Psoas major', 'המותני הגדול', 'שכבה שטחית: הצדדים של גופי החוליות T12–L4 והדיסקים ביניהן · שכבה עמוקה: ה־Costal processes של L1–L5', 'ה־Lesser trochanter של הפמור (כ־Iliopsoas)', 'ענפים ישירים מה־Lumbar plexus (L2–L4)',
+          'מפרק הירך: Flexion ו־External rotation · עמוד השדרה המותני (כשהפמור מקובע): חד־צדדי – כפיפה צידית של הגו · דו־צדדי – הרמת הגו ממצב שכיבה על הגב', 'כפיפה – מישור סגיטלי · כפיפה צידית – מישור פרונטלי', 'ענפים של ה־Lumbar arteries'],
+        ila: ['Iliacus', 'הכסלי', 'ה־Iliac fossa', 'ה־Lesser trochanter של הפמור (כ־Iliopsoas)', 'ה־Femoral nerve (L2–L4)',
+          'מפרק הירך: Flexion ו־External rotation · דו־צדדי (עם ה־Psoas major): הרמת הגו ממצב שכיבה על הגב', 'כפיפה – מישור סגיטלי', 'ה־Iliolumbar artery'],
+        ql: ['Quadratus lumborum', 'המרובע המותני', 'ה־Iliac crest וה־Iliolumbar ligament', 'צלע 12 וה־Transverse processes של L1–L4', 'עצבי השדרה T12, L1–L4',
+          'חד־צדדי: כפיפת הגו לאותו צד · דו־צדדי: לחיצה (Bearing down) ונשיפה, ייצוב צלע 12', 'כפיפה צידית – מישור פרונטלי', 'ה־Lumbar arteries וה־Subcostal artery'],
+        lva: ['Levator ani', 'מרים פי הטבעת', 'גוף עצם הערווה (Body of pubis), ה־Tendinous arch of levator ani וה־Ischial spine', 'ה־Perineal body, ה־Coccyx, ה־Anococcygeal ligament, דפנות הערמונית או הנרתיק, ה־Rectum וה־Anal canal', 'ה־Nerve to levator ani (ענפים של S4), ה־Inferior anal (rectal) nerve וה־Coccygeal plexus',
+          'תומך באיברי האגן ועומד בפני עלייה בלחץ התוך־בטני', 'ללא תנועה במפרק', 'ענפים של ה־Internal iliac artery'],
+        coc: ['Coccygeus', 'שריר עצם הזנב', 'ה־Ischial spine', 'הקצה התחתון של ה־Sacrum וה־Coccyx', 'ענפים של S4 ו־S5',
+          'חלק קטן מה־Pelvic diaphragm: תומך באיברי האגן וכופף את עצם הזנב', 'ללא תנועה במפרק', 'ענפים של ה־Internal iliac artery']
       });
       // deep → superficial, so "הוסף את השריר הבא" builds the back and the abdominal wall layer by layer
       ORDER.push(
@@ -20664,7 +20675,9 @@
         ['🏛️ Erector spinae – שכבת הביניים', ['spth', 'spcer', 'lgth', 'lgcer', 'lgcap', 'illum', 'ilth', 'ilcer']],
         ['🪢 Splenius ו־Serratus posterior', ['splcer', 'splcap', 'spi', 'sps']],
         ['🧥 שרירי הגב השטחיים (Extrinsic)', ['levs', 'rhmin', 'rhmaj', 'lat', 'trap']],
-        ['🫃 שרירי דופן הבטן', ['ta', 'io', 'eo', 'ra', 'pyr']]);
+        ['🫃 שרירי דופן הבטן', ['ta', 'io', 'eo', 'ra', 'pyr']],
+        ['🦴 שרירי הקיר האחורי של הבטן', ['ql', 'pso', 'ila']],
+        ['🥣 שרירי רצפת האגן', ['coc', 'lva']]);
       const BACKK = ['trap', 'lat', 'rhmaj', 'rhmin', 'levs', 'sps', 'spi', 'splcap', 'splcer', 'ilcer', 'ilth', 'illum', 'lgcap', 'lgcer', 'lgth', 'spcer', 'spth', 'sscap', 'sscer', 'ssth', 'mult', 'rot', 'isp', 'itr', 'lvc', 'rcpma', 'rcpmi', 'ocs', 'oci'];
       const SEQ = ORDER.flatMap(g => g[1]);
       const NERV = { rca: ['ax_n_cp_rca'], rcl: ['ax_n_cp_rcl'], lcap: ['ax_n_cp_lcap'], lcol: ['ax_n_cp_lcol'], scm: ['ax_n_xi', 'ax_n_cp_scm'], sca: ['ax_n_cp_sca'], scmd: ['ax_n_cp_scmd'], scp: ['ax_n_cp_scp'],
@@ -20680,6 +20693,7 @@
       ['trap', 'lat', 'rhmaj', 'rhmin', 'levs'].forEach(k => { ARTV[k] = []; VEINV[k] = []; });
       ['rcpma', 'rcpmi', 'ocs', 'oci', 'splcap', 'splcer', 'lgcap', 'sscap', 'spcer', 'lgcer', 'ilcer', 'sscer'].forEach(k => { ARTV[k] = ['ax_a_vert']; VEINV[k] = ['ax_v_vert']; });
       ['ra', 'pyr', 'eo', 'io', 'ta'].forEach(k => { ARTV[k] = ['ax_a_ith', 'ax_a_pic']; VEINV[k] = ['ax_v_ith', 'ax_v_az']; });
+      ['pso', 'ila', 'ql', 'lva', 'coc'].forEach(k => { NERV[k] = []; ARTV[k] = []; VEINV[k] = []; });   // v4.98: their nerves / vessels are not drawn
       // structure names for picking: [kind, he, en, text]
       const NM = {
         ax_n_ic: ['n', 'העצבים הבין־צלעיים', 'Intercostal nerves', 'הענפים הקדמיים של T1–T11 (ו־T12 = Subcostal nerve). עוברים בחריץ שמתחת לכל צלע, הכי נמוך ב־VAN, ומעצבבים את השרירים הבין־צלעיים, ה־Subcostales וה־Transversus thoracis.'],
@@ -20716,7 +20730,7 @@
         ax_n_so: ['n', 'העצב התת־עורפי', 'Suboccipital nerve (posterior ramus of C1)', 'הענף האחורי של C1. מעצבב את ארבעת שרירי העורף הקצרים: Rectus capitis posterior major ו־minor, Obliquus capitis superior ו־inferior. (משורטט)'],
         ax_eso: ['e', 'הוושט', 'Oesophagus', 'עובר לבטן דרך ה־Esophageal hiatus, בחלק השרירי של הסרעפת (מוקף ב־Right crus), יחד עם ענפים של ה־Left gastric artery והוורידים שלה.']
       };
-      const BONES = [['ax_skull', 1], ['ax_spine', 1], ['ax_ribs', 1], ['ax_cc', 1], ['ax_stern', 1], ['ax_clav', 1], ['ax_pelvis', 1], ['ax_scap', 1]];
+      const BONES = [['ax_skull', 1], ['ax_spine', 1], ['ax_ribs', 1], ['ax_cc', 1], ['ax_stern', 1], ['ax_clav', 1], ['ax_pelvis', 1], ['ax_femur', 1], ['ax_scap', 1]];
       const LAYERS = {
         nerve: ['ax_n_ic', 'ax_n_xi', 'ax_n_xi2', 'ax_n_dsc', 'ax_n_td', 'ax_n_ihg', 'ax_n_pr', 'ax_n_so', 'ax_n_ph', 'ax_n_cp_rca', 'ax_n_cp_rcl', 'ax_n_cp_lcap', 'ax_n_cp_lcol', 'ax_n_cp_sca', 'ax_n_cp_scmd', 'ax_n_cp_scp', 'ax_n_cp_scm'],
         art: ['ax_a_ao', 'ax_a_bct', 'ax_a_sub', 'ax_a_vert', 'ax_a_pic', 'ax_a_ith', 'ax_a_phr'],
@@ -20928,9 +20942,9 @@
         { id: 'trExt', g: 'הגו (עמוד השדרה החזי והמותני)', he: 'פשיטה (יישור לאחור) של הגו', j: TRJ, plane: 'סגיטלי', axis: 'פרונטלי (מדיאו־לטרלי)', s: {}, e: { tf: -20 }, cam: 'trunkL',
           d: 'הגו נמתח לאחור (פעולה דו־צדדית של שרירי הגב הפנימיים – ה־Erector spinae וה־Transversospinalis).', A: ['illum', 'ilth', 'lgth', 'spth', 'mult'], S: ['rot', 'ssth', 'lvc', 'isp', 'itr', 'ilcer', 'lgcer', 'spcer', 'sscer'] },
         { id: 'trFlex', g: 'הגו (עמוד השדרה החזי והמותני)', he: 'כפיפה (קדימה) של הגו', j: TRJ, plane: 'סגיטלי', axis: 'פרונטלי (מדיאו־לטרלי)', s: {}, e: { tf: 32 }, cam: 'trunkL',
-          d: 'בית החזה מתקרב לאגן (פעולה דו־צדדית של שרירי הבטן).', A: ['ra', 'eo', 'io'], S: [] },
+          d: 'בית החזה מתקרב לאגן (פעולה דו־צדדית של שרירי הבטן; Psoas major ו־Iliacus מרימים את הגו משכיבה).', A: ['ra', 'eo', 'io'], S: ['pso', 'ila'] },
         { id: 'trLat', g: 'הגו (עמוד השדרה החזי והמותני)', he: 'כפיפה צידית של הגו לאותו צד', j: TRJ, plane: 'פרונטלי', axis: 'סגיטלי (קדמי־אחורי)', s: {}, e: { tl: 22 }, cam: 'trunkP',
-          d: 'הגו נוטה הצידה (פעולה חד־צדדית – בדגם: השרירים של הצד הנוטה).', A: ['illum', 'ilth', 'lgth', 'eo', 'io'], S: ['mult', 'itr', 'lvc', 'ssth', 'spth', 'spcer', 'sscer', 'ilcer', 'lgcer'] },
+          d: 'הגו נוטה הצידה (פעולה חד־צדדית – בדגם: השרירים של הצד הנוטה).', A: ['illum', 'ilth', 'lgth', 'eo', 'io', 'ql', 'pso'], S: ['mult', 'itr', 'lvc', 'ssth', 'spth', 'spcer', 'sscer', 'ilcer', 'lgcer'] },
         { id: 'trRot', g: 'הגו (עמוד השדרה החזי והמותני)', he: 'סיבוב הגו', j: TRJ, plane: 'טרנסוורסלי', axis: 'אורכי (אנכי)', s: {}, e: { tr: 30 }, cam: 'trunkT',
           d: 'הגו מסתובב סביב הציר האורכי. ה־External oblique של צד אחד עובד יחד עם ה־Internal oblique של הצד הנגדי; ה־Transversus abdominis מסובב לאותו צד, וה־Multifidus, ה־Rotatores, ה־Semispinalis וה־Levatores costarum מסובבים לצד הנגדי.', A: ['eo', 'io'], S: ['ta', 'mult', 'rot', 'ssth', 'sscer', 'lvc'] }
       ];
@@ -20947,7 +20961,7 @@
         const g = obj.geometry.clone(); obj.geometry = g;
         const rest = new Float32Array(g.attributes.position.array), n = rest.length / 3;
         const mk = id.startsWith('ax_m_') ? id.slice(5) : null, cage = !!CAGE[id] || id === 'ax_clav';
-        const wn = new Uint8Array(n), wa = new Float32Array(n), wr = new Float32Array(n), wt = new Uint8Array(n), still = id === 'ax_pelvis';
+        const wn = new Uint8Array(n), wa = new Float32Array(n), wr = new Float32Array(n), wt = new Uint8Array(n), still = id === 'ax_pelvis' || id === 'ax_femur';
         for (let i = 0; i < n; i++) {
           const z = rest[i * 3 + 2];
           wt[i] = still ? 0 : Math.round(sm((z - TZ0) / (TZ1 - TZ0)) * 63);
@@ -21098,6 +21112,196 @@
         fill(); try { if (window.visGrpPaint) window.visGrpPaint(); } catch (e) { }
       }, 30));
     })();
+
+    // ============================================================================
+    // v4.98: "💀 עצמות הגולגולת והפנים" – the 13 bones of the skull (deck "עצמות הגולגולת והפנים", slides 1–23) in 3D, in the
+    // format of the vertebrae / thorax topics: numbered parts → arrow, name and text; the camera turns and zooms to the part.
+    // Pack 'skull' (Z-Anatomy, CC BY-SA 4.0, from BodyParts3D © DBCLS) – generators/build_skull.py; this file – generators/skull_module.py
+    // ============================================================================
+    (window.__LAZY = window.__LAZY || {})['SKULL_PACK'] = 'packs/skull_pack.954391b01f.js';
+    (function () {
+      if (typeof VIS_DIAGRAMS === 'undefined' || typeof VP === 'undefined') return;
+      try { if (window.PACK_KEYS) window.PACK_KEYS.skull = 'SKULL_PACK'; } catch (e) { }
+      { const _pd = v3PackData; v3PackData = function (name) { return name === 'skull' ? (window.SKULL_PACK || null) : _pd(name); }; }
+      Object.assign(V3_VIEWS, {
+        skAnt: { dir: [0, -1, 0.12], up: [0, 0, 1] }, skAL: { dir: [0.75, -0.8, 0.22], up: [0, 0, 1] }, skLat: { dir: [1, -0.05, 0.08], up: [0, 0, 1] },
+        skPost: { dir: [0, 1, 0.15], up: [0, 0, 1] }, skInf: { dir: [0, 0.18, -1], up: [0, -1, 0] }, skSup: { dir: [0, 0.05, 1], up: [0, -1, 0] },
+        skBase: { dir: [0, 0.45, 1], up: [0, -1, 0] }, skPS: { dir: [0, 1, 0.55], up: [0, 0, 1] }, skAS: { dir: [0.25, -1, 0.7], up: [0, 0, 1] }
+      });
+      Object.assign(V3_VIEW_SHORT, {
+        skAnt: { he: 'Anterior', ar: 'Anterior' }, skAL: { he: 'Anterolateral', ar: 'Anterolateral' }, skLat: { he: 'Lateral', ar: 'Lateral' }, skPost: { he: 'Posterior', ar: 'Posterior' },
+        skInf: { he: 'Inferior', ar: 'Inferior' }, skSup: { he: 'Superior', ar: 'Superior' }, skBase: { he: 'Superior (בסיס)', ar: 'Superior' }, skPS: { he: 'Posterosuperior', ar: 'Posterosuperior' },
+        skAS: { he: 'Anterosuperior', ar: 'Anterosuperior' }
+      });
+      const SVG = `<rect x="0" y="0" width="440" height="320" rx="18" fill="#0f172a"/><text x="220" y="160" text-anchor="middle" fill="#94a3b8" font-size="15">תצוגת תלת־ממד</text>`;
+      const ASK = { he: 'מה שם המבנה שהחץ מצביע עליו?', ar: 'ما اسم البنية التي يشير إليها السهم؟' };
+      const hl = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" class="vhl"/>`;
+      let n2 = 0;
+      const mk = (en, he, ar, kind, dhe, dar, p3, x) => { const i = n2++ % 24, X = 60 + (i % 6) * 64, Y = 50 + Math.floor(i / 6) * 60; return VP(en, he, ar, [X, Y], Object.assign({ kind, hl: hl(X, Y, 16), dhe, dar, p3 }, x || {})); };
+      const W = (m, at, x) => Object.assign({ whole: true, m: Array.isArray(m) ? m : [m] }, at ? { at } : {}, x || {});
+      const P = (m, at, r, x) => Object.assign({ m: Array.isArray(m) ? m : [m], at, r }, x || {});
+      const D3 = (o) => Object.assign({ pack: 'skull', pickR: 3, ghostOp: 0.18, aspect: 1.15 }, o);
+      // one soft colour per bone (yellow / orange are kept for the highlighted part)
+      const COL = { frontal: [0.55, 0.78, 0.95], par: [0.62, 0.70, 0.98], occ: [0.56, 0.86, 0.62], temp: [0.96, 0.66, 0.80], sph: [0.78, 0.68, 0.98], eth: [0.98, 0.56, 0.56],
+        zyg: [0.40, 0.86, 0.80], max: [0.72, 0.88, 0.42], pal: [0.90, 0.52, 0.94], vomer: [0.42, 0.85, 0.95], nas: [0.96, 0.46, 0.68], lac: [0.66, 0.55, 0.96], mand: [0.84, 0.82, 0.78],
+        con: [0.86, 0.84, 0.80], teeth: [0.97, 0.96, 0.92] };
+      const colOf = (id) => { const k = id.replace(/^skb?_/, '').replace(/[LR]$/, '').replace(/^teeth.*/, 'teeth'); return COL[{ parL: 'par', parR: 'par' }[k] || k] || COL.con; };
+      const BN = { frontal: ['sk_frontal'], par: ['sk_parL', 'sk_parR'], occ: ['sk_occ'], temp: ['sk_tempL', 'sk_tempR'], sph: ['sk_sph'], eth: ['sk_eth'], zyg: ['sk_zygL', 'sk_zygR'],
+        max: ['sk_maxL', 'sk_maxR'], pal: ['sk_palL', 'sk_palR'], vomer: ['sk_vomer'], nas: ['sk_nasL', 'sk_nasR'], lac: ['sk_lacL', 'sk_lacR'], mand: ['sk_mand'] };
+      const ALL = [...Object.values(BN).flat(), 'sk_conL', 'sk_conR', 'sk_teethU', 'sk_teethL'];
+      const NOMAND = ALL.filter(m => m !== 'sk_mand' && m !== 'sk_teethL');
+      const BASE = ['skb_frontal', 'skb_parL', 'skb_parR', 'skb_occ', 'skb_tempL', 'skb_tempR', 'sk_sph', 'sk_eth', 'sk_zygL', 'sk_zygR', 'sk_maxL', 'sk_maxR', 'sk_palL', 'sk_palR', 'sk_vomer', 'sk_nasL', 'sk_nasR', 'sk_lacL', 'sk_lacR', 'sk_conL', 'sk_conR', 'sk_teethU'];
+      const baseOf = (list) => { const b = {}; list.forEach(n => b[n] = colOf(n)); return b; };
+      const LM = {"occ_condL":[17.4,22.3,1550.7],"occ_condR":[-17.4,22.3,1550.7],"foramen_magnum":[0.0,24.0,1562.4],"eop":[-0.0,103.3,1620.1],"nuchalL":[37.2,88.0,1615.7],"nuchalR":[-37.2,88.0,1615.7],"mastoidL":[42.8,23.0,1559.1],"styloidL":[38.8,-1.2,1548.9],"zyg_procL":[55.0,-44.8,1579.3],"eamL":[61.8,9.2,1586.7],"mand_fossaL":[40.1,-2.5,1560.5],"temp_fossaL":[72.4,11.4,1619.3],"zyg_archL":[57.3,-38.8,1575.0],"mastoidR":[-42.8,23.0,1559.1],"styloidR":[-38.8,-1.2,1548.9],"zyg_procR":[-55.0,-44.8,1579.3],"eamR":[-61.8,9.2,1586.7],"mand_fossaR":[-40.1,-2.5,1560.5],"temp_fossaR":[-72.4,11.4,1619.3],"zyg_archR":[-57.3,-38.8,1575.0],"frontal_emL":[26.9,-80.7,1649.3],"supraorbL":[24.3,-78.7,1612.9],"orb_roofL":[30.5,-49.1,1609.7],"orb_margin_supL":[43.7,-70.6,1608.4],"frontal_emR":[-26.9,-80.7,1649.3],"supraorbR":[-24.3,-78.7,1612.9],"orb_roofR":[-30.5,-49.1,1609.7],"orb_margin_supR":[-43.7,-70.6,1608.4],"temp_linesL":[73.9,26.6,1622.6],"vertexL":[-0.6,17.8,1702.0],"temp_linesR":[-74.1,26.1,1623.2],"vertexR":[-1.9,18.5,1702.2],"sph_body":[0.0,-28.0,1595.9],"sella":[0.0,-28.0,1603.2],"gwingL":[54.4,-32.5,1615.5],"lwingL":[39.3,-35.6,1615.3],"pterygL":[14.9,-29.5,1550.3],"pt_latL":[28.9,-25.4,1558.2],"pt_medL":[10.8,-34.9,1557.3],"sofL":[26.0,-40.8,1604.0],"opticL":[10.9,-39.6,1606.6],"gwingR":[-54.4,-32.5,1615.5],"lwingR":[-39.3,-35.6,1615.3],"pterygR":[-14.9,-29.5,1550.3],"pt_latR":[-28.9,-25.4,1558.2],"pt_medR":[-10.8,-34.9,1557.3],"sofR":[-26.0,-40.8,1604.0],"opticR":[-10.9,-39.6,1606.6],"crista_galli":[-0.0,-61.5,1605.3],"cribriform":[0.0,-54.3,1586.3],"cribriformL":[6.0,-54.3,1586.3],"perp_plate":[-0.0,-54.8,1571.9],"eth_lab":[18.7,-47.3,1578.8],"zyg_lat_marginL":[49.8,-63.4,1608.5],"zyg_wallL":[33.3,-46.9,1585.3],"zyg_bodyL":[62.3,-35.3,1571.7],"orb_floorL":[20.1,-43.8,1581.1],"infraorbL":[22.4,-74.3,1566.2],"alveolarL":[18.8,-76.7,1538.1],"palatine_procL":[8.2,-57.0,1550.9],"pal_horizL":[9.6,-43.8,1549.5],"pal_perpL":[14.8,-37.7,1584.1],"nasL":[3.7,-87.5,1591.8],"lacL":[11.0,-68.9,1584.8],"conL":[9.7,-59.1,1562.8],"zyg_lat_marginR":[-49.8,-63.4,1608.5],"zyg_wallR":[-33.3,-46.9,1585.3],"zyg_bodyR":[-62.3,-35.3,1571.7],"orb_floorR":[-20.1,-43.8,1581.1],"infraorbR":[-22.4,-74.3,1566.2],"alveolarR":[-18.8,-76.7,1538.1],"palatine_procR":[-8.2,-57.0,1550.9],"pal_horizR":[-9.6,-43.8,1549.5],"pal_perpR":[-14.8,-37.7,1584.1],"nasR":[-3.7,-87.5,1591.8],"lacR":[-11.0,-68.9,1584.8],"conR":[-9.7,-59.1,1562.8],"vomer":[-0.0,-46.1,1570.0],"mand":[2.6,-83.7,1517.2],"c_sk_frontal":[-0.0,-47.2,1635.6],"c_sk_occ":[-0.2,56.0,1594.0],"c_sk_sph":[0.0,-28.4,1589.8],"c_sk_eth":[0.0,-52.0,1587.2]};
+
+      // ---------------- the 13 bones (slides 3–4, 20) ----------------
+      const bone = (k, en, he, ar, dhe, dar, v, at) => mk(en, he, ar, 'skBone', dhe, dar, W(BN[k], at, { v }));
+      const pBones = {
+        frontal: bone('frontal', 'Frontal bone', 'Frontal bone – עצם המצח', 'العظم الجبهي', 'Frontal bone (עצם המצח) – עצם יחידה של ה־Neurocranium. בונה את המצח ואת הגג של ארובות העיניים (Orbital cavity). בה נמצאים ה־Frontal eminence וה־Supraorbital notch.', 'العظم الجبهي – عظم مفرد يبني الجبهة وسقف محجري العينين.', 'skAnt'),
+        par: bone('par', 'Parietal bones', 'Parietal bones – עצמות הקודקוד', 'العظمان الجداريان', 'Parietal bones (2) – בונות את קודקוד הראש ואת רוב הגג והדפנות של הגולגולת, בין עצם המצח לעצם העורפית. עליהן ה־Superior ו־Inferior temporal lines.', 'العظمان الجداريان – يبنيان قمة الرأس ومعظم سقف الجمجمة وجدرانها.', 'skAL'),
+        occ: bone('occ', 'Occipital bone', 'Occipital bone – העצם העורפית', 'العظم القذالي', 'Occipital bone – העצם האחורית־תחתונה של ה־Neurocranium. בה ה־Foramen magnum, ה־Occipital condyles (מפרק עם ה־Atlas), ה־External occipital protuberance וה־Nuchal lines.', 'العظم القذالي – فيه الثقبة العظمى ولقما القذال والنتوء القذالي الخارجي والخطوط القفوية.', 'skPost'),
+        temp: bone('temp', 'Temporal bones', 'Temporal bones – העצמות הרקתיות', 'العظمان الصدغيان', 'Temporal bones (2) – בצדי הגולגולת ובבסיסה. בהן ה־Zygomatic process, ה־Mandibular fossa, ה־Mastoid process, ה־Styloid process וה־External acoustic meatus.', 'العظمان الصدغيان – فيهما الناتئ الوجني والحفرة الفكية والناتئ الخشائي والإبري والصماخ السمعي الخارجي.', 'skLat'),
+        sph: bone('sph', 'Sphenoid bone', 'Sphenoid bone – העצם הטריזית', 'العظم الوتدي', 'Sphenoid bone – עצם בצורת פרפר במרכז בסיס הגולגולת: Body, Greater wing, Lesser wing ו־Pterygoid process. במבט מהצד רואים את ה־Greater wing בין עצם המצח לעצם הרקתית.', 'العظم الوتدي – عظم على شكل فراشة في وسط قاعدة الجمجمة.', 'skLat', LM.gwingL),
+        eth: bone('eth', 'Ethmoid bone', 'Ethmoid bone – העצם המסננת', 'العظم الغربالي', 'Ethmoid bone – עצם יחידה בין ארובות העיניים, בגג חלל האף: Crista galli, Cribriform plate, Perpendicular plate (מחיצת האף) וה־Ethmoidal labyrinths.', 'العظم الغربالي – بين محجري العينين وفي سقف تجويف الأنف.', 'skAnt', LM.perp_plate),
+        zyg: bone('zyg', 'Zygomatic bones', 'Zygomatic bones – עצמות הלחי', 'العظمان الوجنيان', 'Zygomatic bones (2) – עצמות הלחי. בונות את ה־Lateral orbital margin וה־Lateral orbital wall, ויחד עם העצם הרקתית את ה־Zygomatic arch.', 'العظمان الوجنيان – يبنيان الحافة والجدار الوحشيين للمحجر والقوس الوجني.', 'skAL'),
+        max: bone('max', 'Maxillae', 'Maxilla – הלסת העליונה', 'الفك العلوي', 'Maxilla (2) – הלסת העליונה: מחזיקה את השיניים העליונות (Alveolar process), בונה את רצפת ארובת העין, את דפנות חלל האף (Nasal cavities) ואת החלק הקדמי של החך הקשה.', 'الفك العلوي – يحمل الأسنان العلوية ويبني أرضية المحجر وجدران تجويف الأنف.', 'skAnt'),
+        pal: bone('pal', 'Palatine bones', 'Palatine bones – עצמות החך', 'العظمان الحنكيان', 'Palatine bones (2) – ה־Horizontal portion בונה את החלק האחורי של החך הקשה, וה־Perpendicular portion עולה בדופן חלל האף.', 'العظمان الحنكيان – الجزء الأفقي يبني الجزء الخلفي من الحنك الصلب.', 'skInf', LM.pal_horizL),
+        vomer: bone('vomer', 'Vomer', 'Vomer – עצם המחרשה', 'الميكعة', 'Vomer – עצם פנים יחידה בקו האמצע: החלק התחתון־אחורי של מחיצת האף, מתחת ל־Perpendicular plate של ה־Ethmoid.', 'الميكعة – عظم مفرد يبني الجزء السفلي الخلفي من الحاجز الأنفي.', 'skInf', LM.vomer),
+        nas: bone('nas', 'Nasal bones', 'Nasal bones – עצמות האף', 'العظمان الأنفيان', 'Nasal bones (2) – שתי עצמות קטנות שבונות את גשר האף.', 'العظمان الأنفيان – يبنيان جسر الأنف.', 'skAnt'),
+        lac: bone('lac', 'Lacrimal bones', 'Lacrimal bones – עצמות הדמעה', 'العظمان الدمعيان', 'Lacrimal bones (2) – עצמות קטנות בדופן המדיאלית של ארובת העין.', 'العظمان الدمعيان – عظمان صغيران في الجدار الإنسي للمحجر.', 'skAS', LM.lacL),
+        mand: bone('mand', 'Mandible', 'Mandible – הלסת התחתונה', 'الفك السفلي', 'Mandible – הלסת התחתונה: עצם פנים יחידה שמחזיקה את השיניים התחתונות ומתפרקת עם ה־Mandibular fossa של העצם הרקתית (TMJ).', 'الفك السفلي – عظم مفرد يحمل الأسنان السفلية ويتمفصل مع الحفرة الفكية.', 'skAL')
+      };
+      const S = 52;
+      VIS_DIAGRAMS.sk_all = { topic: 'skull', vb: [440, 320], svg: SVG, ask: ASK, title: { he: 'עצמות הגולגולת והפנים – 13 העצמות (תלת־ממד)', ar: 'عظام الجمجمة والوجه – ثلاثي الأبعاد' }, parts: pBones,
+        d3: D3({ meshes: ALL, base: baseOf(ALL), view: 'skAL', views: ['skAL', 'skAnt', 'skLat', 'skPost', 'skInf', 'skSup'], target: [0, -8, 1605], half: 118,
+          explode: { sk_frontal: [0, -S * 0.45, S * 0.6], sk_parL: [S * 0.55, S * 0.1, S * 0.55], sk_parR: [-S * 0.55, S * 0.1, S * 0.55], sk_occ: [0, S * 0.8, 0], sk_tempL: [S * 0.8, 0, -S * 0.1], sk_tempR: [-S * 0.8, 0, -S * 0.1],
+            sk_sph: [0, 0, 0], sk_eth: [0, -S * 0.35, 0], sk_zygL: [S * 0.6, -S * 0.4, 0], sk_zygR: [-S * 0.6, -S * 0.4, 0], sk_maxL: [S * 0.15, -S * 0.6, -S * 0.25], sk_maxR: [-S * 0.15, -S * 0.6, -S * 0.25],
+            sk_palL: [S * 0.1, 0, -S * 0.5], sk_palR: [-S * 0.1, 0, -S * 0.5], sk_vomer: [0, -S * 0.1, -S * 0.35], sk_nasL: [S * 0.05, -S * 0.9, S * 0.1], sk_nasR: [-S * 0.05, -S * 0.9, S * 0.1],
+            sk_lacL: [S * 0.3, -S * 0.7, 0], sk_lacR: [-S * 0.3, -S * 0.7, 0], sk_conL: [S * 0.1, -S * 0.5, -S * 0.2], sk_conR: [-S * 0.1, -S * 0.5, -S * 0.2], sk_teethU: [0, -S * 0.6, -S * 0.25],
+            sk_mand: [0, -S * 0.35, -S * 0.9], sk_teethL: [0, -S * 0.35, -S * 0.9] },
+          xlbl: { he0: '✂️ הפרד את העצמות', he1: '🔗 החזר למקום', ar0: '✂️ افصل العظام', ar1: '🔗 أعِدها' } }) };
+
+      // ---------------- lateral view: temporal, parietal, frontal, greater wing, zygomatic (slides 10–13, 15, 21) ----------------
+      const lm = (en, he, ar, kind, dhe, dar, m, k, r, v) => mk(en, he, ar, kind, dhe, dar, P(m, LM[k], r, { v }));
+      const pLat = {
+        zproc: lm('Zygomatic process (temporal)', 'Zygomatic process של העצם הרקתית', 'الناتئ الوجني للعظم الصدغي', 'skProc', 'Zygomatic process – זיז שיוצא מהעצם הרקתית ופונה קדימה, אל עצם הלחי.', 'الناتئ الوجني – يخرج من العظم الصدغي متجهاً إلى الأمام.', 'sk_tempL', 'zyg_procL', 5, 'skLat'),
+        zarch: lm('Zygomatic arch', 'Zygomatic arch – קשת הלחי', 'القوس الوجني', 'skProc', 'Zygomatic arch – קשת הלחי: ה־Zygomatic process של העצם הרקתית + ה־Temporal process של עצם הלחי.', 'القوس الوجني – الناتئ الوجني للعظم الصدغي مع الناتئ الصدغي للعظم الوجني.', ['sk_tempL', 'sk_zygL'], 'zyg_archL', 7, 'skLat'),
+        mfossa: lm('Mandibular fossa', 'Mandibular fossa – הגומה של הלסת', 'الحفرة الفكية', 'skFossa', 'Mandibular fossa – גומה בעצם הרקתית, מלפני ה־External acoustic meatus. ראש הלסת התחתונה מתפרק בה – Temporomandibular joint (TMJ). (הלסת התחתונה הוסרה בדגם הזה.)', 'الحفرة الفكية – يتمفصل فيها رأس الفك السفلي.', 'sk_tempL', 'mand_fossaL', 6, 'skInf'),
+        mast: lm('Mastoid process', 'Mastoid process – הזיז הפטמתי', 'الناتئ الخشائي', 'skProc', 'Mastoid process – בליטה של העצם הרקתית מאחורי האוזן. בה נאחז ה־Sternocleidomastoid.', 'الناتئ الخشائي – بروز خلف الأذن تتصل به العضلة القصية الترقوية الخشائية.', 'sk_tempL', 'mastoidL', 7, 'skLat'),
+        styl: lm('Styloid process', 'Styloid process – הזיז דמוי המחט', 'الناتئ الإبري', 'skProc', 'Styloid process – זיז דק ומחודד שיורד מהעצם הרקתית, מלפני ה־Mastoid process.', 'الناتئ الإبري – ناتئ رفيع مدبب ينزل من العظم الصدغي.', 'sk_tempL', 'styloidL', 4, 'skInf'),
+        eam: lm('External acoustic meatus', 'External acoustic meatus – צינור השמע החיצוני', 'الصماخ السمعي الخارجي', 'skHole', 'External acoustic meatus – הפתח של צינור השמע בעצם הרקתית, בין ה־Mandibular fossa ל־Mastoid process.', 'الصماخ السمعي الخارجي – فتحة قناة السمع في العظم الصدغي.', 'sk_tempL', 'eamL', 6, 'skLat'),
+        tfossa: lm('Temporal fossa', 'Temporal fossa – הגומה הרקתית', 'الحفرة الصدغية', 'skFossa', 'Temporal fossa – השקע הרחב בצד הגולגולת, מעל קשת הלחי. בו שוכן שריר ה־Temporalis.', 'الحفرة الصدغية – المنخفض الواسع على جانب الجمجمة فوق القوس الوجني.', ['sk_tempL', 'sk_parL', 'sk_sph', 'sk_frontal'], 'temp_fossaL', 16, 'skLat'),
+        tlines: lm('Superior & inferior temporal lines', 'Superior / Inferior temporal lines', 'الخطان الصدغيان', 'skLine', 'Temporal lines – קווים קשתיים על עצם הקודקוד (Parietal) – הגבול העליון של ה־Temporal fossa.', 'الخطان الصدغيان – على العظم الجداري، الحد العلوي للحفرة الصدغية.', 'sk_parL', 'temp_linesL', 9, 'skLat'),
+        fem: lm('Frontal eminence', 'Frontal eminence – גבשושית המצח', 'الحدبة الجبهية', 'skProc', 'Frontal eminence – הבליטה המעוגלת של עצם המצח, מעל ארובת העין.', 'الحدبة الجبهية – البروز المستدير للعظم الجبهي.', 'sk_frontal', 'frontal_emL', 9, 'skAL'),
+        gw: lm('Greater wing of sphenoid', 'Greater wing של העצם הטריזית', 'الجناح الكبير للوتدي', 'skProc', 'Greater wing – הכנף הגדולה של העצם הטריזית. במבט מהצד היא נראית כ"חלון" קטן בין עצם המצח לעצם הרקתית.', 'الجناح الكبير – يظهر من الجانب بين العظم الجبهي والصدغي.', 'sk_sph', 'gwingL', 8, 'skLat'),
+        zbody: lm('Zygomatic bone (body)', 'Zygomatic bone – עצם הלחי', 'العظم الوجني', 'skProc', 'Zygomatic bone – עצם הלחי: מתחברת לעצם הרקתית (קשת הלחי), לעצם המצח ולמקסילה.', 'العظم الوجني – يتصل بالعظم الصدغي والجبهي والفك العلوي.', 'sk_zygL', 'zyg_bodyL', 8, 'skLat')
+      };
+      VIS_DIAGRAMS.sk_lat = { topic: 'skull', vb: [440, 320], svg: SVG, ask: ASK, title: { he: 'מבט מהצד – העצם הרקתית, עצם הקודקוד וה־Greater wing (הלסת התחתונה הוסרה)', ar: 'منظر جانبي – العظم الصدغي' }, parts: pLat,
+        d3: D3({ meshes: NOMAND, base: baseOf(NOMAND), view: 'skLat', views: ['skLat', 'skAL', 'skInf', 'skPost'], target: [40, -10, 1590], half: 95 }) };
+
+      // ---------------- from below and behind: occipital, palate, pterygoid (slides 8–9, 15, 22–23) ----------------
+      const pInf = {
+        fm: lm('Foramen magnum', 'Foramen magnum – החור הגדול', 'الثقبة العظمى', 'skHole', 'Foramen magnum – הפתח הגדול ב־Occipital bone. דרכו גזע המוח ממשיך לחוט השדרה.', 'الثقبة العظمى – يستمر عبرها جذع الدماغ إلى الحبل الشوكي.', 'sk_occ', 'foramen_magnum', 13, 'skInf'),
+        cond: lm('Occipital condyle', 'Occipital condyle – הקונדיל העורפי', 'اللقمة القذالية', 'skProc', 'Occipital condyles – משני צדי ה־Foramen magnum. מתפרקים עם ה־Atlas (C1) – מפרק ה"כן" של הראש.', 'لقمتا القذال – تتمفصلان مع الفهقة (C1).', 'sk_occ', 'occ_condL', 6, 'skInf'),
+        eop: lm('External occipital protuberance', 'External occipital protuberance', 'النتوء القذالي الخارجي', 'skProc', 'External occipital protuberance – בליטה בקו האמצע של העצם העורפית, שאפשר למשש בעורף.', 'النتوء القذالي الخارجي – بروز في الخط الناصف للعظم القذالي.', 'sk_occ', 'eop', 7, 'skPost'),
+        nuchal: lm('Superior & inferior nuchal lines', 'Superior / Inferior nuchal lines – קווי העורף', 'الخطان القفويان', 'skLine', 'Nuchal lines – קווים על העצם העורפית. נאחזים בהם שרירי הצוואר והגב שמזיזים את הראש.', 'الخطان القفويان – تتصل بهما عضلات العنق والظهر.', 'sk_occ', 'nuchalL', 12, 'skPost'),
+        palh: lm('Horizontal plate of palatine', 'Horizontal portion של ה־Palatine bone', 'الجزء الأفقي للعظم الحنكي', 'skPlate', 'Horizontal portion – החלק האופקי של עצם החך: בונה את החלק האחורי של החך הקשה, מאחורי ה־Maxilla.', 'الجزء الأفقي – يبني الجزء الخلفي من الحنك الصلب.', ['sk_palL', 'sk_palR'], 'pal_horizL', 7, 'skInf'),
+        palp: lm('Palatine process of maxilla', 'החלק הקדמי של החך הקשה – Maxilla', 'الناتئ الحنكي للفك العلوي', 'skPlate', 'החלק הקדמי של החך הקשה בנוי מה־Maxilla (Palatine process). מאחוריו – ה־Horizontal plates של עצמות החך.', 'الجزء الأمامي من الحنك الصلب – من الفك العلوي.', ['sk_maxL', 'sk_maxR'], 'palatine_procL', 9, 'skInf'),
+        vom: lm('Vomer', 'Vomer – עצם המחרשה', 'الميكعة', 'skBone', 'Vomer – בקו האמצע, בונה את החלק התחתון־אחורי של מחיצת האף. מלמטה רואים אותו בין ה־Choanae.', 'الميكعة – في الخط الناصف، تبني الجزء السفلي من الحاجز الأنفي.', 'sk_vomer', 'vomer', 8, 'skInf'),
+        ptp: lm('Pterygoid process', 'Pterygoid process של העצם הטריזית', 'الناتئ الجناحي', 'skProc', 'Pterygoid process – זיז שיורד מהעצם הטריזית כלפי מטה, מאחורי ה־Maxilla. מתפצל ל־Medial ול־Lateral pterygoid plate.', 'الناتئ الجناحي – ينزل من العظم الوتدي ويتفرع إلى صفيحتين.', 'sk_sph', 'pterygL', 6, 'skInf'),
+        mast2: lm('Mastoid process', 'Mastoid process – הזיז הפטמתי', 'الناتئ الخشائي', 'skProc', 'Mastoid process – בליטה של העצם הרקתית מאחורי האוזן (מבט מלמטה).', 'الناتئ الخشائي – من الأسفل.', 'sk_tempL', 'mastoidL', 7, 'skInf')
+      };
+      VIS_DIAGRAMS.sk_inf = { topic: 'skull', vb: [440, 320], svg: SVG, ask: ASK, title: { he: 'מבט מלמטה ומאחור – העצם העורפית, החך וה־Pterygoid', ar: 'منظر سفلي وخلفي' }, parts: pInf,
+        d3: D3({ meshes: NOMAND, base: baseOf(NOMAND), view: 'skInf', views: ['skInf', 'skPost', 'skLat'], target: [0, 10, 1570], half: 105 }) };
+
+      // ---------------- the face from the front: the orbit and the facial bones (slides 12, 17, 20–23) ----------------
+      const pAnt = {
+        son: lm('Supraorbital notch', 'Supraorbital notch – החריץ העל־ארובתי', 'الثلمة فوق الحجاج', 'skHole', 'Supraorbital notch – חריץ בשפה העליונה של ארובת העין, בעצם המצח.', 'الثلمة فوق الحجاج – في الحافة العلوية للمحجر.', 'sk_frontal', 'supraorbL', 4, 'skAnt'),
+        omarg: lm('Superior orbital margin', 'Orbital margin – השפה העליונה של ארובת העין', 'الحافة الحجاجية العلوية', 'skLine', 'Orbital margins – שפות ארובת העין. העליונה – עצם המצח; הלטרלית – עצם הלחי; התחתונה – עצם הלחי וה־Maxilla.', 'الحواف الحجاجية – العلوية من العظم الجبهي.', 'sk_frontal', 'orb_margin_supL', 6, 'skAnt'),
+        roof: lm('Roof of the orbit', 'גג ארובת העין – Frontal bone', 'سقف المحجر', 'skPlate', 'הגג של ארובת העין (Orbital cavity) בנוי מעצם המצח (Frontal bone).', 'سقف المحجر – من العظم الجبهي.', 'sk_frontal', 'orb_roofL', 9, 'skAS'),
+        zlm: lm('Lateral orbital margin', 'Lateral orbital margin – עצם הלחי', 'الحافة الحجاجية الوحشية', 'skLine', 'Lateral orbital margin – השפה הלטרלית של ארובת העין, בנויה מעצם הלחי (Zygomatic bone).', 'الحافة الحجاجية الوحشية – من العظم الوجني.', 'sk_zygL', 'zyg_lat_marginL', 6, 'skAnt'),
+        zlw: lm('Lateral orbital wall', 'Lateral orbital wall – הדופן הלטרלית של ארובת העין', 'الجدار الحجاجي الوحشي', 'skPlate', 'Lateral orbital wall – הדופן הלטרלית של ארובת העין: עצם הלחי וה־Greater wing של העצם הטריזית.', 'الجدار الحجاجي الوحشي – العظم الوجني والجناح الكبير للوتدي.', ['sk_zygL', 'sk_sph'], 'zyg_wallL', 8, 'skAS'),
+        floor: lm('Floor of the orbit', 'רצפת ארובת העין – Maxilla', 'أرضية المحجر', 'skPlate', 'רצפת ארובת העין (Floor of orbit) בנויה בעיקר מה־Maxilla.', 'أرضية المحجر – من الفك العلوي.', 'sk_maxL', 'orb_floorL', 8, 'skAS'),
+        iof: lm('Infraorbital foramen', 'Infraorbital foramen – הנקב התת־ארובתי', 'الثقبة تحت الحجاج', 'skHole', 'Infraorbital foramen – נקב ב־Maxilla, מתחת לשפה התחתונה של ארובת העין.', 'الثقبة تحت الحجاج – في الفك العلوي تحت المحجر.', 'sk_maxL', 'infraorbL', 4, 'skAnt'),
+        alv: lm('Alveolar process', 'Alveolar process – חיבור לשיניים', 'الناتئ السنخي', 'skProc', 'Alveolar process – החלק התחתון של ה־Maxilla, שבו יושבות השיניים העליונות.', 'الناتئ السنخي – تجلس فيه الأسنان العلوية.', 'sk_maxL', 'alveolarL', 8, 'skAnt'),
+        pp: lm('Perpendicular plate of ethmoid', 'Perpendicular plate של העצם המסננת', 'الصفيحة العمودية للغربالي', 'skPlate', 'Perpendicular plate – הלוח הניצב של ה־Ethmoid: החלק העליון של מחיצת האף. מתחתיו ה־Vomer.', 'الصفيحة العمودية – الجزء العلوي من الحاجز الأنفي.', 'sk_eth', 'perp_plate', 6, 'skAnt'),
+        nas2: lm('Nasal bone', 'Nasal bone – עצם האף', 'العظم الأنفي', 'skBone', 'Nasal bones – שתי עצמות קטנות שבונות את גשר האף.', 'العظمان الأنفيان – جسر الأنف.', ['sk_nasL', 'sk_nasR'], 'nasL', 8, 'skAnt'),
+        lac2: lm('Lacrimal bone', 'Lacrimal bone – עצם הדמעה', 'العظم الدمعي', 'skBone', 'Lacrimal bone – עצם קטנה בדופן המדיאלית של ארובת העין.', 'العظم الدمعي – في الجدار الإنسي للمحجر.', 'sk_lacL', 'lacL', 7, 'skAS'),
+        conc: lm('Inferior nasal concha', 'Inferior nasal concha', 'المحارة الأنفية السفلية', 'skBone', 'Inferior nasal concha – עצם פנים זוגית בדופן הצידית של חלל האף. ה־Superior וה־Middle conchae הן חלק מה־Ethmoid.', 'المحارة الأنفية السفلية – عظم وجهي في جدار تجويف الأنف.', 'sk_conL', 'conL', 7, 'skAnt')
+      };
+      VIS_DIAGRAMS.sk_ant = { topic: 'skull', vb: [440, 320], svg: SVG, ask: ASK, title: { he: 'מבט מלפנים – ארובת העין ועצמות הפנים', ar: 'منظر أمامي – المحجر وعظام الوجه' }, parts: pAnt,
+        d3: D3({ meshes: ALL, base: baseOf(ALL), view: 'skAnt', views: ['skAnt', 'skAS', 'skAL'], target: [0, -70, 1580], half: 82 }) };
+
+      // ---------------- the skull base from above (vault removed): sphenoid, ethmoid, foramen magnum (slides 15–19) ----------------
+      const pBase = {
+        cg: lm('Crista galli', 'Crista galli – כרבולת התרנגול', 'العرف الديكي', 'skProc', 'Crista galli – בליטה בקו האמצע של ה־Ethmoid, בתוך חלל הגולגולת. ה־Falx cerebri נאחז בה.', 'العرف الديكي – يتصل به منجل المخ.', 'sk_eth', 'crista_galli', 5, 'skBase'),
+        crib: lm('Cribriform plate', 'Cribriform plate – הלוח המסננת', 'الصفيحة المصفوية', 'skPlate', 'Cribriform plate – לוח מלא חורים משני צדי ה־Crista galli. דרכו עוברים סיבי הריח (Olfactory fibres) אל ה־Olfactory bulb.', 'الصفيحة المصفوية – تمر عبرها ألياف الشم.', 'sk_eth', 'cribriformL', 6, 'skBase'),
+        sella: lm('Sella turcica', 'Sella turcica – האוכף הטורקי', 'السرج التركي', 'skFossa', 'Sella turcica (Pituitary fossa) – שקע על ה־Body של העצם הטריזית. עליו יושבת ההיפופיזה (בלוטת יותרת המוח).', 'السرج التركي – تجلس فيه الغدة النخامية.', 'sk_sph', 'sella', 6, 'skBase'),
+        lw: lm('Lesser wing of sphenoid', 'Lesser wing – הכנף הקטנה', 'الجناح الصغير', 'skProc', 'Lesser wing – הכנף הקטנה של העצם הטריזית, הקדמית־עליונה.', 'الجناح الصغير – الأمامي العلوي.', 'sk_sph', 'lwingL', 8, 'skBase'),
+        gw2: lm('Greater wing of sphenoid', 'Greater wing – הכנף הגדולה', 'الجناح الكبير', 'skProc', 'Greater wing – הכנף הגדולה של העצם הטריזית; מבפנים היא חלק מרצפת ה־Middle cranial fossa.', 'الجناح الكبير – جزء من الحفرة القحفية الوسطى.', 'sk_sph', 'gwingL', 10, 'skBase'),
+        sof: lm('Superior orbital fissure', 'Superior orbital fissure – הסדק העל־ארובתי', 'الشق الحجاجي العلوي', 'skHole', 'Superior orbital fissure – סדק בין ה־Greater ל־Lesser wing של העצם הטריזית, שנפתח אל ארובת העין.', 'الشق الحجاجي العلوي – بين الجناحين، يفتح إلى المحجر.', 'sk_sph', 'sofL', 5, 'skAS'),
+        opt: lm('Optic canal / optic groove', 'Optic canal ו־Optic groove', 'القناة البصرية', 'skHole', 'Optic groove – תעלה רוחבית על ה־Body; משני צדיה ה־Optic canals, שדרכם עוברים עצבי הראייה אל ארובות העיניים.', 'القناة البصرية – يمر عبرها العصب البصري.', 'sk_sph', 'opticL', 4, 'skBase'),
+        fm2: lm('Foramen magnum', 'Foramen magnum (מבפנים)', 'الثقبة العظمى', 'skHole', 'Foramen magnum – הפתח בעצם העורפית, מבט מתוך חלל הגולגולת.', 'الثقبة العظمى – من الداخل.', 'skb_occ', 'foramen_magnum', 13, 'skBase'),
+        roof2: lm('Orbital part of frontal bone', 'עצם המצח – גג ארובת העין (מבפנים)', 'الجزء الحجاجي للعظم الجبهي', 'skPlate', 'מבפנים, עצם המצח בונה את רצפת ה־Anterior cranial fossa – שהיא גם הגג של ארובות העיניים.', 'العظم الجبهي – سقف المحجر من الداخل.', 'skb_frontal', 'orb_roofL', 10, 'skBase')
+      };
+      VIS_DIAGRAMS.sk_base = { topic: 'skull', vb: [440, 320], svg: SVG, ask: ASK, title: { he: 'בסיס הגולגולת מבפנים (הגג הוסר) – Sphenoid ו־Ethmoid', ar: 'قاعدة الجمجمة من الداخل' }, parts: pBase,
+        d3: D3({ meshes: BASE, base: baseOf(BASE), view: 'skBase', views: ['skBase', 'skSup', 'skAS', 'skPS'], target: [0, -10, 1590], half: 95 }) };
+
+      // ---------------- the sphenoid alone (slides 14–16) ----------------
+      const pSph = {
+        body: lm('Body of sphenoid', 'Body – גוף העצם הטריזית', 'جسم الوتدي', 'skPart', 'Body – החלק המרכזי של העצם הטריזית. עליו ה־Sella turcica, ובתוכו ה־Sphenoidal sinus.', 'جسم الوتدي – عليه السرج التركي.', 'sk_sph', 'sph_body', 9, 'skAnt'),
+        sella2: lm('Sella turcica', 'Sella turcica – Pituitary fossa', 'السرج التركي', 'skFossa', 'Sella turcica – "האוכף הטורקי" על ה־Body; עליו יושבת ההיפופיזה.', 'السرج التركي – تجلس فيه النخامية.', 'sk_sph', 'sella', 5, 'skPS'),
+        gw3: lm('Greater wing', 'Greater wing – הכנף הגדולה', 'الجناح الكبير', 'skPart', 'Greater wing – הכנף הגדולה, הלטרלית.', 'الجناح الكبير.', 'sk_sph', 'gwingL', 9, 'skPS'),
+        lw3: lm('Lesser wing', 'Lesser wing – הכנף הקטנה', 'الجناح الصغير', 'skPart', 'Lesser wing – הכנף הקטנה, הקדמית־עליונה.', 'الجناح الصغير.', 'sk_sph', 'lwingL', 8, 'skPS'),
+        sof3: lm('Superior orbital fissure', 'Superior orbital fissure', 'الشق الحجاجي العلوي', 'skHole', 'Superior orbital fissure – בין ה־Greater ל־Lesser wing.', 'بين الجناحين.', 'sk_sph', 'sofL', 5, 'skAnt'),
+        opt3: lm('Optic canal', 'Optic canal – תעלת הראייה', 'القناة البصرية', 'skHole', 'Optic canal – דרכה עובר עצב הראייה (Optic nerve). ביניהן ה־Optic groove.', 'القناة البصرية – يمر عبرها العصب البصري.', 'sk_sph', 'opticL', 4, 'skAnt'),
+        ptp3: lm('Pterygoid process', 'Pterygoid process – הזיז דמוי הכנף', 'الناتئ الجناحي', 'skPart', 'Pterygoid process – יורד מהעצם הטריזית כלפי מטה.', 'الناتئ الجناحي – ينزل للأسفل.', 'sk_sph', 'pterygL', 6, 'skPost'),
+        ptl: lm('Lateral pterygoid plate', 'Lateral pterygoid plate', 'الصفيحة الجناحية الوحشية', 'skPlate', 'Lateral pterygoid plate – הלוח הלטרלי של ה־Pterygoid process.', 'الصفيحة الوحشية.', 'sk_sph', 'pt_latL', 4, 'skPost'),
+        ptm: lm('Medial pterygoid plate', 'Medial pterygoid plate', 'الصفيحة الجناحية الإنسية', 'skPlate', 'Medial pterygoid plate – הלוח המדיאלי של ה־Pterygoid process.', 'الصفيحة الإنسية.', 'sk_sph', 'pt_medL', 4, 'skPost')
+      };
+      VIS_DIAGRAMS.sk_sph = { topic: 'skull', vb: [440, 320], svg: SVG, ask: ASK, title: { he: 'העצם הטריזית (Sphenoid) – לבד', ar: 'العظم الوتدي وحده' }, parts: pSph,
+        d3: D3({ meshes: ['sk_sph'], base: baseOf(['sk_sph']), view: 'skPS', views: ['skPS', 'skAnt', 'skPost', 'skSup', 'skLat'], target: LM.c_sk_sph, half: 58 }) };
+
+      // ---------------- the ethmoid alone (slides 17–19) ----------------
+      const pEth = {
+        cg3: lm('Crista galli', 'Crista galli', 'العرف الديكي', 'skProc', 'Crista galli – הבליטה העליונה בקו האמצע; ה־Falx cerebri נאחז בה.', 'العرف الديكي.', 'sk_eth', 'crista_galli', 4, 'skAL'),
+        crib3: lm('Cribriform plate', 'Cribriform plate', 'الصفيحة المصفوية', 'skPlate', 'Cribriform plate – הלוח האופקי עם החורים, משני צדי ה־Crista galli: דרכו עוברים סיבי הריח.', 'الصفيحة المصفوية.', 'sk_eth', 'cribriformL', 4, 'skSup'),
+        pp3: lm('Perpendicular plate', 'Perpendicular plate', 'الصفيحة العمودية', 'skPlate', 'Perpendicular plate – הלוח הניצב שיורד בקו האמצע: החלק העליון של מחיצת האף.', 'الصفيحة العمودية.', 'sk_eth', 'perp_plate', 5, 'skAnt'),
+        lab: lm('Ethmoidal labyrinth / orbital plate', 'Ethmoidal labyrinth ו־Orbital plate', 'التيه الغربالي والصفيحة الحجاجية', 'skPart', 'Ethmoidal labyrinths – הגושים הצידיים עם תאי האוויר (Ethmoid air cells) וה־Superior / Middle conchae; ה־Orbital plate בונה חלק מהדופן המדיאלית של ארובת העין.', 'التيه الغربالي – فيه الخلايا الهوائية والمحارتان العلوية والوسطى.', 'sk_eth', 'eth_lab', 7, 'skAnt')
+      };
+      VIS_DIAGRAMS.sk_eth = { topic: 'skull', vb: [440, 320], svg: SVG, ask: ASK, title: { he: 'העצם המסננת (Ethmoid) – לבד', ar: 'العظم الغربالي وحده' }, parts: pEth,
+        d3: D3({ meshes: ['sk_eth'], base: baseOf(['sk_eth']), view: 'skAL', views: ['skAL', 'skAnt', 'skSup', 'skLat'], target: LM.c_sk_eth, half: 30 }) };
+
+      // ---------------- topic, chain, texts, button ----------------
+      try {
+        VIS_TOPICS.push('skull'); VIS_LIST_TOPICS.push('skull');
+        VIS_CHAINS.skull = [
+          { d: 'sk_all', he: '13 העצמות', ar: '13 عظماً' }, { d: 'sk_lat', he: 'מבט מהצד', ar: 'منظر جانبي' }, { d: 'sk_inf', he: 'מלמטה ומאחור', ar: 'من الأسفل' },
+          { d: 'sk_ant', he: 'מלפנים – ארובת העין', ar: 'من الأمام' }, { d: 'sk_base', he: 'בסיס הגולגולת', ar: 'قاعدة الجمجمة' }, { d: 'sk_sph', he: 'Sphenoid', ar: 'Sphenoid' }, { d: 'sk_eth', he: 'Ethmoid', ar: 'Ethmoid' }];
+      } catch (e) { console.warn('skull', e); }
+      Object.assign(I18N.he, {
+        visSubSkull: '💀 עצמות הגולגולת והפנים', visSubSkullDesc: 'Neurocranium ו־Viscerocranium: 13 העצמות עד ה־Palatine, ה־Foramen magnum, ה־Mastoid, ה־Sella turcica, ה־Crista galli ועוד – בתלת־ממד',
+        topicSkullTitle: 'עצמות הגולגולת והפנים', vexTitleSkull: '💀 עצמות הגולגולת והפנים (תלת־ממד)',
+        vexHintSkull: 'כל עצם בצבע משלה. לחץ על מספר או על שם כדי לראות חץ, שם והסבר – המבט מסתובב ומתקרב. "הפרד את העצמות" מרחיק כל עצם ממקומה. גרירה מסובבת את הדגם.'
+      });
+      Object.assign(I18N.ar, {
+        visSubSkull: '💀 عظام الجمجمة والوجه', visSubSkullDesc: 'القحف العصبي والحشوي: 13 عظماً، الثقبة العظمى، الخشائي، السرج التركي، العرف الديكي – ثلاثي الأبعاد',
+        topicSkullTitle: 'عظام الجمجمة والوجه', vexTitleSkull: '💀 عظام الجمجمة والوجه (ثلاثي الأبعاد)',
+        vexHintSkull: 'لكل عظم لونه. اضغط على رقم أو اسم لترى سهماً واسماً وشرحاً. "افصل العظام" يبعد كل عظم عن مكانه.'
+      });
+      document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+        const sel = document.getElementById('visSubSelector'); if (!sel || document.getElementById('visSubSkullBtn')) return;
+        const b = document.createElement('button'); b.type = 'button'; b.id = 'visSubSkullBtn'; b.setAttribute('data-vis-sub', 'skull'); b.className = 'vis-sub-btn p-3 rounded-xl border-2 text-start transition border-slate-700 bg-slate-900/60';
+        b.innerHTML = '<div class="text-sm font-extrabold text-white" id="visSubSkullBtnL"></div><div class="text-[11px] text-slate-300 mt-0.5" id="visSubSkullBtnD"></div>';
+        b.addEventListener('click', (e) => { e.stopPropagation(); selectTopic('skull'); });
+        const ax = document.getElementById('visSubAxialBtn'); if (ax && ax.parentNode === sel) ax.after(b); else sel.appendChild(b);
+        const fill = () => { const d = I18N[GameState.lang] || I18N.he; const l = document.getElementById('visSubSkullBtnL'), dd = document.getElementById('visSubSkullBtnD'); if (l) l.textContent = d.visSubSkull; if (dd) dd.textContent = d.visSubSkullDesc; };
+        const _al = applyLanguage; applyLanguage = function () { const r = _al.apply(this, arguments); try { fill(); } catch (e) { } return r; };
+        fill(); try { if (window.visGrpPaint) window.visGrpPaint(); } catch (e) { }
+      }, 1));
+    })();
+
+
     // ===================== v4.47: "שרירי השלד האקסיאלי" – learning stages (muscle in yellow, origin red, insertion blue) + a quiz =====================
     // Same format as "שרירי חגורת הכתפיים והזרוע" (topic 'shmus' + ShmQuiz), on the 'ax' pack (Z-Anatomy; origin / insertion areas
     // computed from the contact of each muscle with its bones; the central tendon is the top of the dome; Subcostales drawn).
@@ -21110,7 +21314,7 @@
       Object.assign(V3_VIEWS, { axAntLatR: { dir: [-0.62, -0.78, 0.12], up: [0, 0, 1] }, axPostLatR: { dir: [-0.62, 0.78, 0.15], up: [0, 0, 1] } });
       Object.assign(V3_VIEW_SHORT, { axAntLatR: { he: 'Anterolateral', ar: 'Anterolateral' }, axPostLatR: { he: 'Posterolateral', ar: 'Posterolateral' } });
       VIS_TOPICS.push('axmus'); VIS_LIST_TOPICS.push('axmus');
-      const BONES = ['ax_skull', 'ax_spine', 'ax_ribs', 'ax_cc', 'ax_stern', 'ax_clav', 'ax_pelvis', 'ax_scap'];
+      const BONES = ['ax_skull', 'ax_spine', 'ax_ribs', 'ax_cc', 'ax_stern', 'ax_clav', 'ax_pelvis', 'ax_femur', 'ax_scap'];
       const MUSC = [0.80, 0.37, 0.33], RED = [0.93, 0.22, 0.20], BLUE = [0.22, 0.46, 0.95], BONEC = [0.90, 0.86, 0.76];
       const ASK = { he: 'מה המבנה המסומן?', ar: 'ما البنية المحددة؟' };
       const FALLBACK = `<rect x="0" y="0" width="400" height="300" rx="18" fill="#0f172a"/><text x="200" y="150" text-anchor="middle" fill="#94a3b8" font-size="15">תצוגת תלת־ממד</text>`;
@@ -21129,6 +21333,8 @@
         lvc: ['ax_m_isp'], rcpmi: ['ax_m_rcpma'], io: ['ax_m_eo'], ta: ['ax_m_eo', 'ax_m_io'] });
       Object.assign(OV.o, { ra: 'anterior', pyr: 'anterior', ta: 'anterior' });
       Object.assign(OV.i, { lat: 'anterior', ra: 'anterior', ta: 'anterior', eo: 'anterior' });
+      Object.assign(VIEW, { pso: 'anterior', ila: 'anterior', ql: 'anterior', lva: 'inferior', coc: 'inferior' });   // v4.98
+      Object.assign(SEE, { ql: ['ax_m_pso'] }); Object.assign(OV.o, { coc: 'inferior', lva: 'inferior' }); Object.assign(OV.i, { coc: 'inferior', lva: 'inferior', ql: 'anterior' });
       const NOATT = { i_pyr: 1 };   // the pyramidalis inserts on the linea alba – no bone
       const OISW = { scm: 1 };   // v4.91: SCM origin = sternum/clavicle, insertion = mastoid – the pack's o/i patches are the other way round
       const AXW = (w, k) => OISW[k] ? (w === 'o' ? 'i' : 'o') : w;
@@ -21157,7 +21363,7 @@
       stage('axm_tth', 'Transversus thoracis – מבפנים', 'المستعرضة الصدرية', ['tth'], { view: 'posterior', target: [0, -55, 1290], half: 110, bones: ['ax_cc', 'ax_stern', 'ax_clav'], ghosts: ['ax_spine', 'ax_ribs'] });
       stage('axm_sbc', 'Subcostales – מבפנים', 'تحت الضلعية', ['sbc'], { view: 'anterior', target: [0, 45, 1150], half: 110, bones: ['ax_spine'], ghosts: ['ax_ribs', 'ax_cc', 'ax_stern'] });
       // v4.65: deck "שרירים בעמוד השדרה" slides 17–39 and "שרירי הבטן והאגן" slides 1–8
-      const BK = ['ax_skull', 'ax_spine', 'ax_ribs', 'ax_pelvis', 'ax_scap', 'ax_clav'];
+      const BK = ['ax_skull', 'ax_spine', 'ax_ribs', 'ax_pelvis', 'ax_femur', 'ax_scap', 'ax_clav'];
       stage('axm_bk1', 'שרירי הגב השטחיים: Trapezius, Latissimus dorsi, Rhomboids, Levator scapulae', 'عضلات الظهر السطحية', ['trap', 'lat', 'rhmaj', 'rhmin', 'levs'], { view: 'posterior', target: [0, 70, 1250], half: 300, bones: BK });
       stage('axm_spl', 'Splenius ו־Serratus posterior (Table 2.3)', 'Splenius & Serratus posterior', ['sps', 'spi', 'splcap', 'splcer'], { view: 'posterior', target: [0, 65, 1330], half: 270, bones: BK });
       stage('axm_es', 'Erector spinae: Iliocostalis, Longissimus, Spinalis (Table 2.4)', 'Erector spinae', ['ilcer', 'ilth', 'illum', 'lgcap', 'lgcer', 'lgth', 'spcer', 'spth'], { view: 'posterior', target: [0, 65, 1230], half: 330, bones: BK });
@@ -21166,6 +21372,9 @@
       stage('axm_sub', 'שרירי העורף הקצרים – Suboccipital (Table 2.1)', 'العضلات تحت القذالية', ['rcpma', 'rcpmi', 'ocs', 'oci'], { view: 'posterior', target: [0, 45, 1545], half: 70, bones: ['ax_skull', 'ax_spine'] });
       stage('axm_abd1', 'דופן הבטן הקדמית: Rectus abdominis ו־Pyramidalis (Table 11.2)', 'جدار البطن الأمامي', ['ra', 'pyr'], { view: 'anterior', target: [0, -60, 1050], half: 260, bones: BK });
       stage('axm_abd2', 'דופן הבטן הקדמית־צידית: External oblique, Internal oblique, Transversus abdominis', 'جدار البطن الأمامي الجانبي', ['eo', 'io', 'ta'], { view: 'lateral', target: [0, -30, 1060], half: 270, bones: BK });
+      const PEL = ['ax_spine', 'ax_pelvis', 'ax_femur'];   // v4.98
+      stage('axm_pabd', 'הקיר האחורי של הבטן: Psoas major, Iliacus, Quadratus lumborum (Table 11.2)', 'جدار البطن الخلفي', ['ql', 'pso', 'ila'], { view: 'anterior', target: [0, 20, 950], half: 230, bones: PEL.concat(['ax_ribs']) });
+      stage('axm_pel', 'רצפת האגן: Levator ani ו־Coccygeus (Table 6.3)', 'قاع الحوض', ['lva', 'coc'], { view: 'inferior', target: [0, 35, 855], half: 115, bones: ['ax_pelvis', 'ax_femur'] });
       stage('axm_dia', 'הסרעפת (Diaphragm)', 'الحجاب الحاجز', ['dia'], { view: 'anterior', target: [0, -5, 1170], half: 150, bones: ['ax_spine'], ghosts: ['ax_ribs', 'ax_cc', 'ax_stern'] });
       VIS_CHAINS.axmus = [
         { d: 'axm_all', he: 'מבט כללי', ar: 'نظرة عامة' }, { d: 'axm_prev', he: 'פרה־ורטברליים', ar: 'أمام الفقرية' }, { d: 'axm_scm', he: 'SCM', ar: 'SCM' },
@@ -21173,9 +21382,10 @@
         { d: 'axm_sbc', he: 'Subcostales', ar: 'تحت الضلعية' }, { d: 'axm_dia', he: 'הסרעפת', ar: 'الحجاب الحاجز' },
         { d: 'axm_bk1', he: 'גב שטחי', ar: 'الظهر السطحي' }, { d: 'axm_spl', he: 'Splenius ו־Serratus posterior', ar: 'Splenius' }, { d: 'axm_es', he: 'Erector spinae', ar: 'Erector spinae' },
         { d: 'axm_tsp', he: 'Transversospinalis', ar: 'Transversospinalis' }, { d: 'axm_seg', he: 'סגמנטליים', ar: 'القطعية' }, { d: 'axm_sub', he: 'Suboccipital', ar: 'تحت القذالية' },
-        { d: 'axm_abd1', he: 'Rectus abdominis', ar: 'المستقيمة البطنية' }, { d: 'axm_abd2', he: 'האלכסוניים והרוחבי', ar: 'المائلة والمستعرضة' }];
+        { d: 'axm_abd1', he: 'Rectus abdominis', ar: 'المستقيمة البطنية' }, { d: 'axm_abd2', he: 'האלכסוניים והרוחבי', ar: 'المائلة والمستعرضة' },
+        { d: 'axm_pabd', he: 'הקיר האחורי של הבטן', ar: 'جدار البطن الخلفي' }, { d: 'axm_pel', he: 'רצפת האגן', ar: 'قاع الحوض' }];
       Object.assign(I18N.he, {
-        visSubAxmus: '💪 שרירי השלד האקסיאלי: Origin ו־Insertion', visSubAxmusDesc: 'שרירי הצוואר, בית החזה והסרעפת, שרירי הגב ושרירי דופן הבטן – כל שריר בצהוב, Origin באדום ו־Insertion בכחול',
+        visSubAxmus: '💪 שרירי השלד האקסיאלי: Origin ו־Insertion', visSubAxmusDesc: 'שרירי הצוואר, בית החזה והסרעפת, שרירי הגב, שרירי דופן הבטן (הקדמית והאחורית) ורצפת האגן – כל שריר בצהוב, Origin באדום ו־Insertion בכחול',
         topicAxmusTitle: 'שרירי השלד האקסיאלי', vexTitleAxmus: '💪 שרירי השלד האקסיאלי (תלת־ממד)',
         vexHintAxmus: 'השריר המסומן בצהוב. אדום = Origin, כחול = Insertion. לחץ על מספר או על שם כדי לקרוא על השריר – המבט מסתובב ומתקרב אליו. גרירה מסובבת את הדגם.',
         visSubAxmq: '🎯 חידון גידים ועצבובים אקסיאליים', visSubAxmqDesc: 'Origin, Insertion, עצבוב ופעולה של שרירי השלד האקסיאלי – שאלות על דגם תלת־ממד וטריוויה, עם הטבלאות מהמצגות'
@@ -21237,7 +21447,12 @@
         pyr: { o: 'עצם הערווה, מלפני ה־Rectus abdominis', i: 'ה־Linea alba', n: 'ה־Subcostal nerve', a: 'מתיחת ה־Linea alba' },
         eo: { o: 'המשטח החיצוני של צלעות 5–12', i: 'ה־Linea alba, ה־Pubic tubercle וה־Iliac crest', n: 'Intercostal nerves T7–T12', a: 'כפיפה לאותו צד וסיבוב הגו לצד הנגדי' },
         io: { o: 'ה־Thoracolumbar fascia, ה־Iliac crest וה־ASIS', i: 'צלעות 10–12 וה־Linea alba', n: 'Intercostal nerves T7–T12, Iliohypogastric ו־Ilioinguinal', a: 'כפיפה לאותו צד וסיבוב הגו לאותו צד' },
-        ta: { o: 'סחוסי צלעות 7–12, ה־Thoracolumbar fascia וה־Iliac crest', i: 'ה־Linea alba וה־Pubic crest', n: 'Intercostal nerves T7–T12, Iliohypogastric ו־Ilioinguinal', a: 'דחיסת הבטן וסיבוב הגו לאותו צד' }
+        ta: { o: 'סחוסי צלעות 7–12, ה־Thoracolumbar fascia וה־Iliac crest', i: 'ה־Linea alba וה־Pubic crest', n: 'Intercostal nerves T7–T12, Iliohypogastric ו־Ilioinguinal', a: 'דחיסת הבטן וסיבוב הגו לאותו צד' },
+        pso: { o: 'גופי החוליות T12–L4 וה־Costal processes של L1–L5', i: 'ה־Lesser trochanter של הפמור', n: 'ענפים ישירים מה־Lumbar plexus (L2–L4)', a: 'Flexion ו־External rotation של הירך, כפיפה צידית של הגו' },
+        ila: { o: 'ה־Iliac fossa', i: 'ה־Lesser trochanter של הפמור', n: 'ה־Femoral nerve (L2–L4)', a: 'Flexion ו־External rotation של הירך' },
+        ql: { o: 'ה־Iliac crest וה־Iliolumbar ligament', i: 'צלע 12 וה־Transverse processes של L1–L4', n: 'עצבי השדרה T12, L1–L4', a: 'כפיפת הגו לאותו צד, ייצוב צלע 12 ונשיפה' },
+        lva: { o: 'ה־Body of pubis, ה־Tendinous arch of levator ani וה־Ischial spine', i: 'ה־Perineal body, ה־Coccyx וה־Anococcygeal ligament', n: 'ה־Nerve to levator ani (S4)', a: 'תמיכה באיברי האגן ועמידה בלחץ התוך־בטני' },
+        coc: { o: 'ה־Ischial spine', i: 'הקצה התחתון של ה־Sacrum וה־Coccyx', n: 'ענפים של S4 ו־S5', a: 'תמיכה באיברי האגן וכפיפת עצם הזנב' }
       };
       const KEYS = Object.keys(V);
       // groups whose values overlap for a field – never distractors for each other
@@ -21254,6 +21469,8 @@
       CONF.n.push(PRK, ['rhmaj', 'rhmin', 'levs'], ['rcpma', 'rcpmi', 'ocs', 'oci'], ['ra', 'eo', 'io', 'ta', 'pyr', 'eic', 'iic', 'imc', 'sbc', 'tth', 'sps', 'spi']);
       CONF.a.push(EXT, ['rhmaj', 'rhmin', 'levs', 'trap'], ['eo', 'io', 'ta', 'ra'], ['sps', 'eic', 'sca', 'scmd', 'scp', 'dia'], ['spi', 'iic', 'imc', 'sbc', 'tth'], ['levs', 'scm', 'sca', 'scmd', 'scp']);
       CONF.m.push(['rhmaj', 'rhmin'], ['ilcer', 'ilth', 'illum'], ['lgcap', 'lgcer', 'lgth'], ['spcer', 'spth'], ['sscap', 'sscer', 'ssth', 'mult', 'rot'], ['rcpma', 'rcpmi', 'ocs', 'oci'], ['eo', 'io', 'ta'], ['splcap', 'splcer'], ['isp', 'itr']);
+      CONF.o.push(['ql', 'ila', 'illum', 'lgth', 'io', 'ta'], ['lva', 'coc']); CONF.i.push(['pso', 'ila'], ['lva', 'coc']); CONF.n.push(['pso', 'ila', 'ql'], ['lva', 'coc']);   // v4.98
+      CONF.a.push(['pso', 'ila'], ['lva', 'coc'], ['ql', 'eo', 'io', 'pso']); CONF.m.push(['pso', 'ila'], ['lva', 'coc']);
       const conf = (f, a, b) => (CONF[f] || []).some(g => g.includes(a) && g.includes(b));
       const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
       const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -21355,7 +21572,13 @@
           ['pyr', 'Pyramidalis', 'Pubis (anterior to rectus abdominis)', 'Linea alba (runs within the rectus sheath)', 'Subcostal n. (12th intercostal n.)', 'Tenses linea alba'],
           ['eo', 'External oblique', '5th to 12th ribs (outer surface)', 'Linea alba, pubic tubercle, anterior iliac crest', 'Intercostal nn. (T7–T12)', 'Unilateral: bends trunk to same side, rotates trunk to opposite side · Bilateral: flexes trunk, compresses abdomen, stabilizes pelvis'],
           ['io', 'Internal oblique', 'Thoracolumbar fascia (deep layer), iliac crest (intermediate line), anterior superior iliac spine, iliopsoas fascia', '10th to 12th ribs (lower borders), linea alba (anterior and posterior layers)', 'Intercostal nn. (T7–T12), iliohypogastric n., ilioinguinal n.', 'Unilateral: bends trunk to same side, rotates trunk to same side (with the external oblique of the opposite side) · Bilateral: flexes trunk, compresses abdomen, stabilizes pelvis'],
-          ['ta', 'Transversus abdominis', '7th to 12th costal cartilages (inner surfaces), thoracolumbar fascia (deep layer), iliac crest, anterior superior iliac spine (inner lip), iliopsoas fascia', 'Linea alba, pubic crest', 'Intercostal nn. (T7–T12), iliohypogastric n., ilioinguinal n.', 'Unilateral: rotates trunk to same side · Bilateral: compresses abdomen']] }
+          ['ta', 'Transversus abdominis', '7th to 12th costal cartilages (inner surfaces), thoracolumbar fascia (deep layer), iliac crest, anterior superior iliac spine (inner lip), iliopsoas fascia', 'Linea alba, pubic crest', 'Intercostal nn. (T7–T12), iliohypogastric n., ilioinguinal n.', 'Unilateral: rotates trunk to same side · Bilateral: compresses abdomen'],
+          ['pso', 'Psoas major', 'Superficial layer: T12–L4 vertebral bodies and associated intervertebral disks (lateral surfaces) · Deep layer: L1–L5 (costal processes)', 'Femur (lesser trochanter), joint insertion as iliopsoas muscle', 'Direct branches from lumbar plexus (L2–L4)', 'Hip joint: flexion and external rotation · Lumbar spine (with femur fixed): Unilateral: bends trunk laterally · Bilateral: raises trunk from supine position'],
+          ['ila', 'Iliacus', 'Iliac fossa', 'Femur (lesser trochanter), joint insertion as iliopsoas muscle', 'Femoral n. (L2–L4)', 'Hip joint: flexion and external rotation · Bilateral: raises trunk from supine position'],
+          ['ql', 'Quadratus lumborum', 'Iliac crest and iliolumbar ligament', '12th rib, L1–L4 vertebrae (transverse processes)', 'T12, L1–L4 spinal nn.', 'Unilateral: bends trunk to same side · Bilateral: bearing down and expiration, stabilizes 12th rib']] },
+        { t: 'Table 6.3 · Muscles of pelvic walls and floor', rows: [
+          ['lva', 'Levator ani (pubococcygeus and iliococcygeus)', 'Body of pubis, tendinous arch of levator ani, ischial spine', 'Perineal body, coccyx, anococcygeal ligament, walls of prostate or vagina, rectum, anal canal', 'Nerve to levator ani (branches of S4), inferior anal (rectal) nerve, coccygeal plexus', 'Helps support pelvic viscera; resists increases in intra-abdominal pressure'],
+          ['coc', 'Coccygeus (ischiococcygeus)', 'Ischial spine', 'Inferior end of sacrum and coccyx', 'Branches of S4 and S5 nerves', 'Forms small part of pelvic diaphragm that supports pelvic viscera; flexes coccyx']] }
       ];
       function tableHTML(k) {
         const T0 = TABLES.find(x => x.rows.some(r => r[0] === k)); if (!T0) return '';
@@ -21371,6 +21594,9 @@
         trap: [[0, 65, 1347], 239], lat: [[0, 69, 1137], 216], rhmaj: [[0, 98, 1349], 94], rhmin: [[0, 85, 1410], 67], levs: [[0, 52, 1463], 91], sps: [[0, 60, 1401], 109], spi: [[0, 76, 1112], 116], splcap: [[0, 61, 1465], 113], splcer: [[0, 58, 1414], 135], ilcer: [[0, 53, 1404], 92], ilth: [[0, 63, 1282], 166], illum: [[0, 71, 1079], 205], lgcap: [[0, 41, 1492], 83], lgcer: [[0, 52, 1425], 99], lgth: [[0, 65, 1175], 287], spcer: [[0, 66, 1460], 56], spth: [[0, 78, 1222], 198], sscap: [[0, 60, 1451], 164], sscer: [[0, 57, 1432], 75], ssth: [[0, 79, 1290], 148], mult: [[0, 46, 1266], 287], rot: [[0, 67, 1276], 198], isp: [[0, 62, 1263], 289], itr: [[0, 37, 1070], 81], lvc: [[0, 61, 1290], 173], rcpma: [[0, 49, 1538], 45], rcpmi: [[0, 56, 1551], 45], ocs: [[0, 41, 1553], 45], oci: [[0, 33, 1526], 45], ra: [[0, -83, 1054], 214], pyr: [[0, -61, 886], 45], eo: [[0, -35, 1071], 219], io: [[0, -34, 1045], 205], ta: [[0, -20, 1052], 221] };
       const INNER = { tth: { bones: ['ax_cc', 'ax_stern', 'ax_clav'], ghosts: ['ax_spine', 'ax_ribs'] }, sbc: { bones: ['ax_spine'], ghosts: ['ax_ribs', 'ax_cc', 'ax_stern'] },
         dia: { bones: ['ax_spine'], ghosts: ['ax_ribs', 'ax_cc', 'ax_stern'] }, rca: { bones: NOSK, ghosts: ['ax_skull'] }, rcl: { bones: NOSK, ghosts: ['ax_skull'] }, lcap: { bones: NOSK, ghosts: ['ax_skull'] }, lcol: { bones: NOSK, ghosts: ['ax_skull'] }, ta: { bones: ['ax_spine', 'ax_pelvis', 'ax_stern'], ghosts: ['ax_ribs', 'ax_cc'] } };
+      Object.assign(FR, { pso: [[0, 10, 960], 190], ila: [[0, 0, 890], 150], ql: [[0, 50, 1040], 150], lva: [[0, 30, 848], 85], coc: [[0, 55, 856], 85] });   // v4.98
+      Object.assign(INNER, { pso: { bones: ['ax_spine', 'ax_pelvis', 'ax_femur', 'ax_ribs'] }, ila: { bones: ['ax_spine', 'ax_pelvis', 'ax_femur'] }, ql: { bones: ['ax_spine', 'ax_pelvis', 'ax_ribs'] },
+        lva: { bones: ['ax_pelvis', 'ax_femur'] }, coc: { bones: ['ax_pelvis', 'ax_femur'] } });
       let MQ = 0;
       function mountScene(q, withMuscle) {
         const box = document.getElementById('axqStageBox'), el = document.getElementById('axqStage'); if (!el) return;
@@ -23860,7 +24086,7 @@
           <p class="text-xs text-slate-400 mt-1">${esc(ar() ? da : dh)}</p></div></div></button>`;
         g.innerHTML = card('mem', '🃏', 'זיכרון שריר', 'ذاكرة العضلات', '16 קלפים הפוכים – התאימו כל שריר ל־Origin, ל־Insertion או לעצבוב שלו', '16 بطاقة مقلوبة – طابقوا كل عضلة مع الـ Origin أو الـ Insertion أو تعصيبها')
           + card('chain', '🧩', 'השלם את השריר', 'أكمل العضلة', 'שריר ‏←‏ Origin ‏←‏ Insertion ‏←‏ עצבוב: גררו את החוליות החסרות, 5 שלבים ברצף', 'عضلة ‏←‏ Origin ‏←‏ Insertion ‏←‏ تعصيب: اسحبوا الحلقات الناقصة، 5 مراحل متتالية')
-          + (King.ok() || window.ULBuild ? card('king', '👑', 'מלך התנועות', 'ملك الحركات', 'שריר מודגש בתלת־ממד – בגפה, בצוואר או בבית החזה – בחרו את התנועה שהוא מבצע, וראו אותו מתכווץ', 'عضلة مميّزة على الطرف ثلاثي الأبعاد – اختاروا الحركة التي تقوم بها وشاهدوها تنقبض', King.pool().length || 28) : '')
+          + (King.ok() || window.ULBuild ? card('king', '👑', 'מלך התנועות', 'ملك الحركات', 'שריר מודגש בתלת־ממד – בגפה, בצוואר, בבית החזה או בבטן – בחרו את התנועה שהוא מבצע, וראו אותו מתכווץ', 'عضلة مميّزة على الطرف ثلاثي الأبعاد – اختاروا الحركة التي تقوم بها وشاهدوها تنقبض', (King.pool().length + ((() => { try { return King.poolAx ? King.poolAx().length : 0; } catch (e) { return 0; } })())) || 28) : '')
           + card('plexus', '🕸️', 'פלקסוס למתחילים', 'الضفيرة للمبتدئين', 'בונים את ה־Brachial plexus שלב אחרי שלב: Roots ‏←‏ Trunks ‏←‏ Divisions ‏←‏ Cords ‏←‏ Terminals ‏←‏ Branches', 'نبني الضفيرة العضدية مرحلة بعد مرحلة', 30)
           + (window.THOR_ON === false ? '' : card('thor', '🦴', 'החוליות התוראקליות', 'الفقرات الصدرية', 'T1–T12: משייכים לכל חוליה Full / Superior demi / Inferior demi facet, ואז מחברים את 12 הצלעות לחוליות', 'T1–T12: نحدد وجيهات الأضلاع ثم نصل الأضلاع الـ12 بالفقرات', L('3 שלבים', '3 مراحل')));
       }
@@ -25137,7 +25363,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1797781951';
+      const BUILD = '1797782912';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
@@ -30868,6 +31094,7 @@
         case 'shmap': return { icon: '📍', title: d.topicShmapTitle };
         case 'ulnv': return { icon: '⚡', title: d.topicUlnvTitle };
         case 'thorax': return { icon: '🫁', title: d.topicThoraxTitle };
+        case 'skull': return { icon: '💀', title: d.topicSkullTitle };
         case 'axligs': return { icon: '🎗️', title: d.topicAxligsTitle };
         case 'axmus': return { icon: '💪', title: d.topicAxmusTitle };
         case 'motion': return { icon: '🤸', title: d.topicMotionTitle };
