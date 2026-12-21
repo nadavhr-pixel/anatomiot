@@ -15519,7 +15519,7 @@
         Object.entries(u.d || {}).forEach(([d, v]) => { D[d] = D[d] || { a: 0, users: 0 }; D[d].a += +v[0] || 0; D[d].users++; });
         Object.entries(u.s || {}).forEach(([k, v]) => { SES[k] = (SES[k] || 0) + (+v || 0); });
         const top = Object.entries(ut).sort((a, b) => b[1] - a[1])[0];
-        per.push({ name: u.n || '—', a: ua, c: uc, acc: ua ? uc / ua : null, top: top ? top[0] : null, last: u.last || '' });
+        per.push({ name: u.n || '—', a: ua, c: uc, acc: ua ? uc / ua : null, top: top ? top[0] : null, last: u.last || '', lm: (window.stLastModeCell ? window.stLastModeCell(u) : '—') });
       });
       const totA = Object.values(T).reduce((s, x) => s + x.a, 0), totC = Object.values(T).reduce((s, x) => s + x.c, 0);
       const active = per.filter(p => p.a > 0);
@@ -15560,7 +15560,7 @@
       h += `<section class="st-card"><h4>🎮 ${L('מצבי משחק', 'أنماط اللعب')}</h4>${stBars(gmr)}<p class="st-note">${L('משחקים שהתחילו', 'ألعاب بدأت')}: <b>${sesTot}</b> · ${L('ממוצע תשובות למשחק', 'متوسط الإجابات لكل لعبة')}: <b>${sesTot ? Math.round(totA / sesTot) : '—'}</b></p></section>`;
       // players
       const pl = per.slice().sort((a, b) => b.a - a.a);
-      h += `<section class="st-card"><h4>👥 ${L('שחקנים', 'اللاعبون')}</h4><div class="st-tw"><table class="st-t"><thead><tr><th>${L('שם', 'الاسم')}</th><th>${L('תשובות', 'إجابات')}</th><th>${L('דיוק', 'دقة')}</th><th>${L('המוד הכי פעיל', 'النمط الأكثر نشاطاً')}</th><th>${L('פעילות אחרונה', 'آخر نشاط')}</th></tr></thead><tbody>${pl.map(p => `<tr><td>${stEsc(p.name)}</td><td>${p.a}</td><td><b>${pct(p.acc)}</b></td><td>${stEsc(p.top ? stTopicName(p.top) : '—')}</td><td dir="ltr">${stEsc(p.last ? new Date(p.last).toLocaleDateString('he-IL') : '—')}</td></tr>`).join('')}</tbody></table></div></section>`;
+      h += `<section class="st-card"><h4>👥 ${L('שחקנים', 'اللاعبون')}</h4><div class="st-tw"><table class="st-t"><thead><tr><th>${L('שם', 'الاسم')}</th><th>${L('תשובות', 'إجابات')}</th><th>${L('דיוק', 'دقة')}</th><th>${L('המוד הכי פעיל', 'النمط الأكثر نشاطاً')}</th><th>${L('מוד אחרון בשימוש', 'آخر نمط مستخدم')}</th><th>${L('פעילות אחרונה', 'آخر نشاط')}</th></tr></thead><tbody>${pl.map(p => `<tr><td>${stEsc(p.name)}</td><td>${p.a}</td><td><b>${pct(p.acc)}</b></td><td>${stEsc(p.top ? stTopicName(p.top) : '—')}</td><td>${p.lm}</td><td dir="ltr">${stEsc(p.last ? new Date(p.last).toLocaleDateString('he-IL') : '—')}</td></tr>`).join('')}</tbody></table></div></section>`;
       return h;
     }
     (function () {
@@ -25363,7 +25363,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1797782912';
+      const BUILD = '1797853884';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
@@ -25952,6 +25952,58 @@
           h += s;
         } catch (e) { }
         return h;
+      };
+    })();
+    // v4.99: "the player's last active mode" for the admin dashboard – every time a player starts a mode (trivia topic + game mode,
+    // an interactive topic, a mini-game card, an exam) the label is kept in the player's own stats doc (s.lastMode / s.lastModeAt)
+    // and the players table of the admin dashboard shows it with the time.
+    (function () {
+      const clip = (t) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      window.stLastMode = function (label) {
+        label = clip(label); if (!label || typeof ST === 'undefined' || !ST.ready || !ST.data || !ST.data.s) return;
+        ST.data.s.lastMode = label; ST.data.s.lastModeAt = new Date().toISOString();
+        if (typeof stDirty === 'function') stDirty();
+      };
+      const he = (k, f) => { try { const d = I18N.he || {}; return d[k] || f; } catch (e) { return f; } }, L0 = (x) => x;
+      const topicLbl = (t) => { try { const m = getTopicMeta(t); return ((m.icon || '') + ' ' + (m.title || t)).trim(); } catch (e) { return t; } };
+      const wrap = () => {
+        if (typeof startGame === 'function' && !startGame.__lm) {
+          const _s = startGame;
+          startGame = function () {
+            const r = _s.apply(this, arguments);
+            try {
+              const g = GameState, mn = { practice: he('modePracticeTitle', 'תרגול חופשי'), survival: he('modeSurvivalTitle', 'הישרדות'), timed: he('modeTimedTitle', 'על זמן') }[g.mode] || g.mode;
+              window.stLastMode('❓ ' + topicLbl(g.topic) + ' · ' + mn);
+            } catch (e) { }
+            return r;
+          };
+          startGame.__lm = true;
+        }
+        if (typeof openVisualExplore === 'function' && !openVisualExplore.__lm) {
+          const _o = openVisualExplore;
+          openVisualExplore = function (topic) {
+            const r = _o.apply(this, arguments);
+            try { window.stLastMode('🔬 ' + L0('אינטראקטיבי') + ' · ' + topicLbl(topic || (window.VisExplore && VisExplore.topic))); } catch (e) { }
+            return r;
+          };
+          openVisualExplore.__lm = true;
+        }
+      };
+      wrap(); document.addEventListener('DOMContentLoaded', wrap);
+      // mini-game cards and exams: read the label from the clicked card / the exam header
+      document.addEventListener('click', (e) => {
+        try {
+          const g = e.target.closest && e.target.closest('[data-game]');
+          if (g) { const t = g.querySelector('.font-extrabold, .font-black, b') || g; window.stLastMode('🎲 ' + clip(t.textContent)); return; }
+          const x = e.target.closest && e.target.closest('[data-ex="start"],[data-ex="again"]');
+          if (x) { let n = x; while (n && n !== document.body && !n.querySelector('h2')) n = n.parentElement; const h = n && n.querySelector('h2'); window.stLastMode('🎓 ' + he('hubExamTitle', 'מבחן') + ' · ' + clip(h ? h.textContent : '')); }
+        } catch (err) { }
+      }, true);
+      window.stLastModeCell = function (u) {
+        const m = u && u.s && u.s.lastMode, t = u && u.s && u.s.lastModeAt; if (!m) return '—';
+        const d = new Date(t), ok = !isNaN(d), mins = ok ? Math.round((Date.now() - d) / 60000) : -1;
+        const ago = !ok || mins < 0 ? '' : mins < 1 ? 'עכשיו' : mins < 60 ? `לפני ${mins} דק׳` : mins < 1440 ? `לפני ${Math.round(mins / 60)} שע׳` : (Math.round(mins / 1440) === 1 ? 'אתמול' : `לפני ${Math.round(mins / 1440)} ימים`);
+        return `${stEsc(m)}${ago ? `<div style="font-size:11px;color:#94a3b8">${ago}</div>` : ''}`;
       };
     })();
     // v4.38: survival mode –
