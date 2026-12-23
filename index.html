@@ -17592,7 +17592,7 @@
       // =============================== C1 – Atlas ===============================
       const C1 = ['a_C1'];
       const c1Parts = (kind) => ({
-        ant_arch: mk('Anterior arch', 'Anterior arch (הקשת הקדמית)', 'القوس الأمامي', kind, 'Anterior arch – הקשת הקדמית הקצרה של ה־Atlas. ל־C1 אין גוף חוליה ואין Spinous process: במקום הגוף יש קשת קדמית, ומאחוריה נמצא ה־Dens של C2.', 'القوس الأمامي – القوس الأمامي القصير للأطلس. لا يوجد للفقرة C1 جسم ولا ناتئ شوكي: مكان الجسم يوجد قوس أمامي، وخلفه السن (Dens) الخاص بـ C2.', P(C1, [0, -1.7, 1544.4], 6, { v: 'anterior' })),
+        ant_arch: mk('Anterior arch', 'Anterior arch (הקשת הקדמית)', 'القوس الأمامي', kind, 'Anterior arch – הקשת הקדמית הקצרה של ה־Atlas. ל־C1 אין גוף חוליה ואין Spinous process: במקום הגוף יש קשת קדמית, ומאחוריה נמצא ה־Dens של C2.', 'القوس الأمامي – القوس الأمامي القصير للأطلس. لا يوجد للفقرة C1 جسم ولا ناتئ شوكي: مكان الجسم يوجد قوس أمامي، وخلفه السن (Dens) الخاص بـ C2.', { m: C1, at: [0, -1.7, 1544.4], pts: [[-13, 5.6, 1544.6], [-9, 3.8, 1543.6], [-5, 1.9, 1542.8], [0, 0.9, 1542.6], [5, 1.9, 1542.8], [9, 3.8, 1543.6], [13, 5.6, 1544.6]], r: 6.2, soft: 1.4, fr: 16, v: 'anterior' }),   // v5.03: the whole arch (owner)
         ant_tub: mk('Anterior tubercle', 'Anterior tubercle (הפקעית הקדמית)', 'الحديبة الأمامية', kind, 'Anterior tubercle – בליטה קטנה במרכז הקשת הקדמית (מלפנים). נקודת חיבור לשריר ולרצועה.', 'الحديبة الأمامية – بروز صغير في منتصف القوس الأمامي من الأمام. نقطة ارتكاز لعضلة ورباط.', P(C1, [0, -3.2, 1540.7], 3.5, { v: 'anterior' })),
         dens_facet: mk('Facet for dens', 'Facet for dens (משטח מפרקי ל־Dens)', 'الوجيه المفصلي للسن (Facet for dens)', kind, 'Facet for dens – משטח מפרקי בצד האחורי של הקשת הקדמית. כאן ה־Dens של C2 מתפרק עם ה־Atlas (Median atlantoaxial joint – מפרק ציר, Pivot).', 'وجيه السن – سطح مفصلي في الجهة الخلفية للقوس الأمامي. هنا يتمفصل السن (Dens) لـ C2 مع الأطلس (المفصل الأطلسي المحوري الناصف – مفصل محوري).', P(C1, [-0.7, 2.9, 1542.5], 3.5, { v: 'vSup' })),
         lat_mass: mk('Lateral mass', 'Lateral mass (הגוש הצדדי)', 'الكتلة الجانبية', kind, 'Lateral mass – הגוש העבה בכל צד של ה־Atlas. נושא את משקל הראש: מעליו ה־Superior articular facet (לקונדיל העורפי) ומתחתיו ה־Inferior articular facet (ל־C2).', 'الكتلة الجانبية – الكتلة السميكة في كل جانب من الأطلس. تحمل وزن الرأس: فوقها الوجيه المفصلي العلوي (للُّقمة القذالية) وتحتها الوجيه المفصلي السفلي (لـ C2).', P(C1, [22, 15.5, 1541], 7, { v: 'vSup' })),
@@ -25905,7 +25905,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1797973424';
+      const BUILD = '1798017792';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
