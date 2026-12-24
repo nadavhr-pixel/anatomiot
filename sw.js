@@ -1,7 +1,7 @@
 // אנטומיות ושות׳ – offline support for the home-screen app.
 // Pages: network first (always the newest version when online), the last copy when offline.
 // 3D packs: their file names carry a content hash, so a cached copy never goes stale – served from the cache.
-const BUILD = '1798059858', PAGE = 'anat-page', PACKS = 'anat-packs';
+const BUILD = '1798105244', PAGE = 'anat-page', PACKS = 'anat-packs';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(PAGE).then(c => c.addAll(['./', './manifest.webmanifest', './icon-192.png', './icon-512.png'])).catch(() => { }));
   self.skipWaiting();
@@ -26,6 +26,6 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   const isPage = req.mode === 'navigate' || /\/(index\.html)?$/.test(u.pathname);
-  e.respondWith(fetch(req).then((r) => { if (r.ok && isPage) { const cp = r.clone(); caches.open(PAGE).then(c => c.put('./', cp)); } return r; })
+  e.respondWith((isPage ? fetch(u.href, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(req)).then((r) => { if (r.ok && isPage) { const cp = r.clone(); caches.open(PAGE).then(c => c.put('./', cp)); } return r; })
     .catch(() => caches.open(PAGE).then(c => c.match(isPage ? './' : req).then(h => h || c.match('./')))));
 });
