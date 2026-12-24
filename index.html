@@ -10397,13 +10397,32 @@
         mt.customProgramCacheKey = () => prevKey() + '|infl' + k; mt.needsUpdate = true; }); }
       // muscle maps: an origin / insertion is shown from the side it was drawn for (the auto-pick sometimes looked through the ribcage)
       if (/^(sm|axm)_/.test(view.diagId || '')) Object.entries(D.parts || {}).forEach(([k, part]) => { const s = part.p3; if (s && s.v && !s.forceV && /^[oi]_/.test(k) && V3_VIEWS[s.v]) s.forceV = s.v; });
-      if (view.diagId === 'n_bsMed') { const PT = { grac: [[-1.3, 32.5, 1539], [1.3, 32.5, 1539]], cun: [[-3.6, 31.5, 1539], [3.6, 31.5, 1539]] }; ['grac', 'cun'].forEach(k => { const s = D.parts[k] && D.parts[k].p3; if (s) Object.assign(s, { whole: false, m: ['bs_med'], ats: PT[k], at: PT[k][0], r: k === 'grac' ? 1.5 : 1.8, forceV: 'inferior', noHide: true, noSnap: true }); }); if (!(C.views || []).includes('inferior')) C.views = (C.views || []).concat('inferior'); }   // the fasciculi are seen on the cut surface
+      if (view.diagId === 'n_bsMed') { const PT = { grac: [[-1.6, 32.6, 1539], [1.6, 32.6, 1539]], cun: [[-5.2, 31.2, 1539], [5.2, 31.2, 1539]] }; ['grac', 'cun'].forEach(k => { const s = D.parts[k] && D.parts[k].p3; if (s) Object.assign(s, { whole: false, m: ['bs_med'], ats: PT[k], at: PT[k][0], r: k === 'grac' ? 2.3 : 2.4, fr: 14, forceV: 'inferior', noHide: true, noSnap: true }); }); if (!(C.views || []).includes('inferior')) C.views = (C.views || []).concat('inferior'); }   // the fasciculi are seen on the cut surface
       if (view.diagId === 'eye_path') { const s = D.parts.ot && D.parts.ot.p3; if (s) s.r = Math.max(s.r || 0, 7); }
-      // p3.pairs: [[boneA, boneB], …] – a joint (or a row of joints) = the middle of the closest points of the two bones
+      // a left + right attachment painted as one mesh: aim the arrow at the half that faces the part's view
+      Object.values(D.parts || {}).forEach(part => { const s = part.p3; if (!s || !s.whole || s.at || !s.v || !V3_VIEWS[s.v] || !s.m || s.m.length !== 1) return;
+        const G = V3.geo[s.m[0]]; if (!G) return; const a = G.g.attributes.position.array, c = G.c; let x0 = 1e9, x1 = -1e9;
+        for (let i = 0; i < a.length; i += 3) { x0 = Math.min(x0, a[i] + c[0]); x1 = Math.max(x1, a[i] + c[0]); }
+        if (!(x0 < -8 && x1 > 8)) return;
+        const dir = V3_VIEWS[s.v].dir, side = Math.abs(dir[0]) > 0.05 ? Math.sign(dir[0]) : 0; if (!side) return;
+        let n = 0, S = [0, 0, 0]; for (let i = 0; i < a.length; i += 3) if (Math.sign(a[i] + c[0]) === side) { S[0] += a[i] + c[0]; S[1] += a[i + 1] + c[1]; S[2] += a[i + 2] + c[2]; n++; }
+        if (n) { const m = S.map(v => v / n); let bd = 1e18, bp = m; for (let i = 0; i < a.length; i += 3) { const d = (a[i] + c[0] - m[0]) ** 2 + (a[i + 1] + c[1] - m[1]) ** 2 + (a[i + 2] + c[2] - m[2]) ** 2; if (d < bd) { bd = d; bp = [a[i] + c[0], a[i + 1] + c[1], a[i + 2] + c[2]]; } } s.at = bp.map(v => +v.toFixed(1)); } });
+      // ulna: the olecranon is seen from behind, the trochlear notch from the medial side
+      if (/^l_uln_/.test(view.diagId || '')) { const P = D.parts; const set = (k, v) => { if (P[k] && P[k].p3 && (C.views || []).includes(v)) Object.assign(P[k].p3, { v, forceV: v, noHide: true }); }; set('olec', 'posterior'); set('tnotch', 'medial'); }
+      // joints hidden between their bones: show the covering bone see-through
+      if (view.diagId === 'j_fibrous' && D.parts.suture && D.parts.suture.p3) Object.assign(D.parts.suture.p3, { contact: ['j_frontal', 'j_parietalL'], r: 4.6 });
+      if (view.diagId === 'j_pelvis' && D.parts.hip && D.parts.hip.p3) D.parts.hip.p3.see = ['j_hipR'];
+      if (view.diagId === 'j_shoulder' && D.parts.sc && D.parts.sc.p3) D.parts.sc.p3.see = ['clavicle'];
       const pts3 = (n) => { const G = V3.geo[n]; if (!G) return null; const a = G.g.attributes.position.array, c = G.c, o = []; const st = Math.max(3, Math.floor(a.length / 3 / 1500) * 3); for (let i = 0; i < a.length; i += st) o.push([a[i] + c[0], a[i + 1] + c[1], a[i + 2] + c[2]]); return o; };
+      // p3.contact: [boneA, boneB] – a suture / joint line = the points where the two bones touch (up to 20, spread along the line)
+      Object.values(D.parts || {}).forEach(part => { const s = part.p3; if (!s || !s.contact) return; const P = pts3(s.contact[0]), Q = pts3(s.contact[1]); if (!P || !Q) return;
+        const near = P.filter(p => Q.some(q => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2 < (s.cTol || 3) ** 2));
+        if (near.length < 2) return; near.sort((a, b) => b[2] - a[2]); const k = Math.max(1, Math.ceil(near.length / 20)); const A = near.filter((_, i) => i % k === 0).slice(0, 20).map(p => p.map(v => +v.toFixed(1)));
+        s.ats = A; s.at = A[Math.floor(A.length / 2)]; delete s.pts; s.noSnap = true; });
+      // p3.pairs: [[boneA, boneB], …] – a joint (or a row of joints) = the middle of the closest points of the two bones
       const mid = (A, B) => { const P = pts3(A), Q = pts3(B); if (!P || !Q) return null; let bd = 1e18, bp = null; for (const p of P) for (const q of Q) { const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2; if (d < bd) { bd = d; bp = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2]; } } return bp && bp.map(x => +x.toFixed(1)); };
       Object.values(D.parts || {}).forEach(part => { const s = part.p3; if (!s || !s.pairs) return; const A = s.pairs.map(([a, b]) => mid(a, b)).filter(Boolean); if (A.length) { s.ats = A; s.at = A[0]; s.noSnap = true; } });
-      Object.entries(D.parts || {}).forEach(([k, part]) => { const s = part.p3; if (!s || s.whole || s.lines || s.noSnap || !s.r || !s.m || !s.m.length) return;
+      Object.entries(D.parts || {}).forEach(([k, part]) => { const s = part.p3; if (!s || s.whole || s.lines || s.noSnap || !s.r || !s.m || (s.m.length !== 1 && !s.pts)) return;   // joints (two bones) keep their point in the joint space; a suture line is snapped
         const lim = Math.max(2.5, s.r * 0.6), fix = (q) => { const r = near(s.m, q); if (r && r.d > lim) { (window.__snapLog = window.__snapLog || []).push([view.diagId, k, +r.d.toFixed(1)]); return r.p.map(x => +x.toFixed(1)); } return q; };
         if (s.at) s.at = fix(s.at); if (s.ats) s.ats = s.ats.map(fix); if (s.pts) s.pts = s.pts.map(fix); });
     }
@@ -10726,7 +10745,11 @@
       if (s.whole) {
         const ms = (s.m || []).map(n => V3.meshes[n]).filter(m => m && m.parent);
         if (s.at) return [{ p: v3v(s.at), whole: ms }];
-        const out = ms.map(m => { const c = new THREE.Vector3(); m.geometry.boundingBox.getCenter(c); c.add(m.position); return { p: c, whole: ms }; });
+        // v5.07: the centre of a two-sided (left + right) or ring-shaped mesh lies in empty space – use it only if it is on / near the mesh
+        const out = ms.map(m => { const c = new THREE.Vector3(); m.geometry.boundingBox.getCenter(c);
+          const pa = m.geometry.attributes.position, st = Math.max(1, Math.floor(pa.count / 400)); let d2 = 1e18;
+          for (let i = 0; i < pa.count; i += st) { const dx = pa.getX(i) - c.x, dy = pa.getY(i) - c.y, dz = pa.getZ(i) - c.z; d2 = Math.min(d2, dx * dx + dy * dy + dz * dz); }
+          c.add(m.position); return Math.sqrt(d2) > 9 ? null : { p: c, whole: ms }; }).filter(Boolean);
         // small bones can hide their centre behind a neighbour: also try points spread over their surface
         if (ms.length <= 3) ms.forEach(m => {
           const pa = m.geometry.attributes.position, step = Math.max(1, Math.floor(pa.count / 10));
@@ -26073,7 +26096,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1798106584';
+      const BUILD = '1798107658';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
