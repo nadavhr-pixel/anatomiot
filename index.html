@@ -10389,6 +10389,20 @@
         names.forEach(n => { const G = V3.geo[n]; if (!G) return; const a = G.g.attributes.position.array, c = G.c;
           for (let i = 0; i < a.length; i += 3) { const dx = a[i] + c[0] - q[0], dy = a[i + 1] + c[1] - q[1], dz = a[i + 2] + c[2] - q[2], d = dx * dx + dy * dy + dz * dz; if (d < bd) { bd = d; best = [a[i] + c[0], a[i + 1] + c[1], a[i + 2] + c[2]]; } } });
         return best ? { p: best, d: Math.sqrt(bd) } : null; };
+      // v5.08: C.inflate – thin tubes (the neurons of the pathways) are drawn thicker by pushing the surface out along its normals (length unchanged)
+      if (C.inflate) { const rx = new RegExp(C.inflate.rx); (view.allSolid || []).forEach(m => { const n = m.userData.name, mt = m.userData.solid; if (!rx.test(n) || !mt || mt.userData._infl) return;
+        mt.userData._infl = 1; m.userData.infl = C.inflate.mm * (C.inflate.sign || 1); const k = (C.inflate.mm * (C.inflate.sign || 1)).toFixed(2);
+        const prev = mt.onBeforeCompile, prevKey = mt.customProgramCacheKey ? mt.customProgramCacheKey.bind(mt) : () => '';
+        mt.onBeforeCompile = (sh, r) => { if (prev) prev.call(mt, sh, r); sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += objectNormal * (' + k + ');'); };
+        mt.customProgramCacheKey = () => prevKey() + '|infl' + k; mt.needsUpdate = true; }); }
+      // muscle maps: an origin / insertion is shown from the side it was drawn for (the auto-pick sometimes looked through the ribcage)
+      if (/^(sm|axm)_/.test(view.diagId || '')) Object.entries(D.parts || {}).forEach(([k, part]) => { const s = part.p3; if (s && s.v && !s.forceV && /^[oi]_/.test(k) && V3_VIEWS[s.v]) s.forceV = s.v; });
+      if (view.diagId === 'n_bsMed') { const PT = { grac: [[-1.3, 32.5, 1539], [1.3, 32.5, 1539]], cun: [[-3.6, 31.5, 1539], [3.6, 31.5, 1539]] }; ['grac', 'cun'].forEach(k => { const s = D.parts[k] && D.parts[k].p3; if (s) Object.assign(s, { whole: false, m: ['bs_med'], ats: PT[k], at: PT[k][0], r: k === 'grac' ? 1.5 : 1.8, forceV: 'inferior', noHide: true, noSnap: true }); }); if (!(C.views || []).includes('inferior')) C.views = (C.views || []).concat('inferior'); }   // the fasciculi are seen on the cut surface
+      if (view.diagId === 'eye_path') { const s = D.parts.ot && D.parts.ot.p3; if (s) s.r = Math.max(s.r || 0, 7); }
+      // p3.pairs: [[boneA, boneB], …] – a joint (or a row of joints) = the middle of the closest points of the two bones
+      const pts3 = (n) => { const G = V3.geo[n]; if (!G) return null; const a = G.g.attributes.position.array, c = G.c, o = []; const st = Math.max(3, Math.floor(a.length / 3 / 1500) * 3); for (let i = 0; i < a.length; i += st) o.push([a[i] + c[0], a[i + 1] + c[1], a[i + 2] + c[2]]); return o; };
+      const mid = (A, B) => { const P = pts3(A), Q = pts3(B); if (!P || !Q) return null; let bd = 1e18, bp = null; for (const p of P) for (const q of Q) { const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2; if (d < bd) { bd = d; bp = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2]; } } return bp && bp.map(x => +x.toFixed(1)); };
+      Object.values(D.parts || {}).forEach(part => { const s = part.p3; if (!s || !s.pairs) return; const A = s.pairs.map(([a, b]) => mid(a, b)).filter(Boolean); if (A.length) { s.ats = A; s.at = A[0]; s.noSnap = true; } });
       Object.entries(D.parts || {}).forEach(([k, part]) => { const s = part.p3; if (!s || s.whole || s.lines || s.noSnap || !s.r || !s.m || !s.m.length) return;
         const lim = Math.max(2.5, s.r * 0.6), fix = (q) => { const r = near(s.m, q); if (r && r.d > lim) { (window.__snapLog = window.__snapLog || []).push([view.diagId, k, +r.d.toFixed(1)]); return r.p.map(x => +x.toFixed(1)); } return q; };
         if (s.at) s.at = fix(s.at); if (s.ats) s.ats = s.ats.map(fix); if (s.pts) s.pts = s.pts.map(fix); });
@@ -10545,6 +10559,7 @@
             sh.uniforms.uFace = { value: face };
             const _c = (V3.geo[name] && V3.geo[name].c) || [0, 0, 0]; sh.uniforms.uC = { value: new THREE.Vector3(_c[0], _c[1], _c[2]) };   // model coordinates (the mesh may be shown moved apart)
             sh.vertexShader = 'varying vec3 vWp; uniform vec3 uC;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWp = transformed + uC;');
+            if (m.userData.infl) sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += objectNormal * (' + (m.userData.infl + 0.05 * Math.sign(m.userData.infl)).toFixed(2) + ');');
             sh.fragmentShader = 'varying vec3 vWp; uniform vec4 uP[' + N + ']; uniform float uW; uniform float uF[' + N + ']; uniform vec4 uFace;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' +
               ' float d = 1e9; float w = uW; vec3 gDir = vec3(0.0); for (int i = 0; i < ' + (N - 1) + '; i++) { if (uP[i].w > 0.5) continue; vec3 a = uP[i].xyz; vec3 ab = uP[i + 1].xyz - a; float t = clamp(dot(vWp - a, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0); vec3 e = vWp - a - ab * t; float wi = uW * mix(uF[i], uF[i + 1], t); float di = length(e) / wi; if (di < d) { d = di; w = wi; gDir = e / max(length(e), 1e-4); } }\n' +
               ' float core = 1.0 - smoothstep(' + e0.toFixed(2) + ', 1.0, d); if (core <= 0.001) discard;\n' +
@@ -10552,6 +10567,7 @@
               ' { vec3 gv = normalize((viewMatrix * vec4(gDir, 0.0)).xyz); float sl = sin(3.14159 * clamp(d, 0.0, 1.0)) * ' + bump.toFixed(2) + '; normal = normalize(normal + gv * sl);\n' +
               '   if (uFace.w > 0.5) { vec3 fv = normalize((viewMatrix * vec4(uFace.xyz, 0.0)).xyz); diffuseColor.a *= smoothstep(0.05, 0.45, dot(normal, fv)); } }');
           };
+          mt.customProgramCacheKey = () => 'hl|' + N + '|' + e0 + '|' + bump + '|' + (m.userData.infl || 0);   // the shader text differs per kind – never share a cached program
           const o = new THREE.Mesh(m.geometry, mt); o.renderOrder = 3; o.userData.hlLine = true; m.add(o); view._hlLines.push(o);
         });
       }
@@ -17021,6 +17037,10 @@
       };
       Object.entries(p3).forEach(([k, s]) => { D.parts[k].p3 = s; });
       VIS_DIAGRAMS.n_dien3d = D;
+      // v5.07: midline structures between the thalami – hide one thalamus and look at the other one's medial face
+      if (D.parts.ventricle3 && D.parts.ventricle3.p3) D.parts.ventricle3.p3.r = 8;
+      ['adhesion', 'ventricle3', 'epithalamus'].forEach(k => { const q = D.parts[k] && D.parts[k].p3; if (q) Object.assign(q, { hideM: ['n_thalL'], v: 'medial', forceV: 'medial', noHide: true }); });
+      if (!(D.d3.views || []).includes('medial')) D.d3.views = (D.d3.views || []).concat('medial');
       const ch = VIS_CHAINS.brain, i = ch.findIndex(s => s.d === 'n_dien');
       if (i >= 0) { ch[i].down = 'thalamus'; ch.splice(i + 1, 0, { d: 'n_dien3d', down: null, he: 'הדיאנצפלון והבלוטות (תלת־ממד)', ar: 'الدماغ البيني والغدد (ثلاثي الأبعاد)' }); }
     })();
@@ -18198,6 +18218,10 @@
         title: { he: 'מבנה של צלע טיפוסית (צלע 6) – תלת־ממד', ar: 'بنية ضلع نموذجي (الضلع 6) – ثلاثي الأبعاد' }, parts: pRib,
         d3: D3({ meshes: RIB_CTX, ghosts: ['sm_v_T5', 'sm_v_T7', 'l_sternum'], base: baseOf(RIB_CTX), view: 'txSup', views: ['txSup', 'txAL', 'txRL', 'txPL'], target: [-70, 0, 1280], half: 120 }) };
 
+      { const P = VIS_DIAGRAMS.tx_rib.parts, d3 = VIS_DIAGRAMS.tx_rib.d3;   // v5.07: the head of the rib sits against the vertebral bodies – hide them; the costal groove is on the under-surface
+        if (P.head && P.head.p3) Object.assign(P.head.p3, { hideM: ['sm_v_T5', 'sm_v_T6', 'sm_v_T7'], r: 8, forceV: 'txSup', noHide: true });
+        if (P.groove && P.groove.p3) Object.assign(P.groove.p3, { v: 'inferior', forceV: 'inferior' });
+        if (!d3.views.includes('inferior')) d3.views.push('inferior'); }
       const pJt = {
         cvj: mk('Costovertebral joint', 'Costovertebral joint (מפרק צלע–גוף החוליה)', 'المفصل الضلعي الفقري', 'txJ', 'Costovertebral joint – בין ה־Head של הצלע לגופי שתי חוליות סמוכות ולדיסק שביניהן (בצלעות 2–9). מפרק סינוביאלי שטוח.', 'المفصل الضلعي الفقري – بين رأس الضلع وجسمي فقرتين متجاورتين والقرص بينهما (في الأضلاع 2–9). مفصل زلالي مسطح.', P(['sm_rib6', 'sm_v_T6', 'sm_v_T5'], [-17, 59, 1333], 7, { v: 'txSup' })),
         ctj: mk('Costotransverse joint', 'Costotransverse joint (מפרק צלע–זיז רוחבי)', 'المفصل الضلعي المستعرض', 'txJ', 'Costotransverse joint – בין ה־Tubercle של הצלע ל־Transverse process של החוליה באותו מספר. מחוזק ברצועות Costotransverse.', 'المفصل الضلعي المستعرض – بين حديبة الضلع والناتئ المستعرض للفقرة بنفس الرقم، تدعمه الأربطة الضلعية المستعرضة.', P(['sm_rib6', 'sm_v_T6'], [-37, 87, 1330], 7, { v: 'txSup' })),
@@ -20423,6 +20447,9 @@
           { d: 'ul_vein', he: 'ורידים', ar: 'الأوردة' }
         ];
         // v4.23: the elbow, radioulnar and hand stages live in the regular bones mode (limbs), not with nerves and vessels
+        { const P = VIS_DIAGRAMS.ul_hjoints && VIS_DIAGRAMS.ul_hjoints.parts;   // v5.07: MCP / IP are rows of joints – mark every one of them
+          if (P && P.mcp && P.mcp.p3) P.mcp.p3.pairs = [1, 2, 3, 4, 5].map(i => ['ul_mc' + i, 'ul_pp' + i]);
+          if (P && P.ip && P.ip.p3) P.ip.p3.pairs = [['ul_pp1', 'ul_dp1']].concat([2, 3, 4, 5].flatMap(i => [['ul_pp' + i, 'ul_mp' + i], ['ul_mp' + i, 'ul_dp' + i]])); }
         ['ul_elbow', 'ul_ru', 'ul_carp', 'ul_hand', 'ul_hjoints'].forEach(id => { if (VIS_DIAGRAMS[id]) VIS_DIAGRAMS[id].topic = 'limbs'; });
         const vw = (id) => (VIS_DIAGRAMS[id] && VIS_DIAGRAMS[id].d3 && VIS_DIAGRAMS[id].d3.view) || 'anterior';
         const at = (VIS_LIMB_GROUPS.findIndex(g => g.id === 'ulna') + 1) || VIS_LIMB_GROUPS.length;
@@ -26046,7 +26073,7 @@
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1798105244';
+      const BUILD = '1798106584';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
@@ -26263,8 +26290,8 @@
       const CTXG = ['tk_med_l', 'tk_med_r', 'tk_pons_l', 'tk_pons_r', 'tk_mid_l', 'tk_mid_r'];
       const GYRI = ['ang', 'cun', 'fpol', 'fus', 'ifgOp', 'ifgOr', 'ifgTr', 'iocc', 'itg', 'ling', 'locc', 'mfg', 'mtg', 'opol', 'orb', 'orbF', 'parac', 'phg', 'postc', 'prec', 'precun', 'rect', 'sfg', 'smg', 'socc', 'spl', 'stgA', 'stgP', 'tpol', 'ttg', 'ins']
         .flatMap(g => ['bp_' + g + 'L', 'bp_' + g + 'R']).filter(n => n !== 'bp_postcL');
-      const GOP = { tk_wm: 0.24, tk_ph: 0.2, tk_ah: 0.2 }; GYRI.forEach(n => { GOP[n] = 0.06; BASE[n] = [0.90, 0.82, 0.80]; });
-      const LONG = { packs: ['bp'], view: 'trkPL', views: ['trkPL', 'posterior', 'trkAL', 'anterior', 'lateral'], target: [0, 40, 1494], half: 222, aspect: 0.72, zoomMax: 8, pickR: 5, ghostOp: 0.18, ghostOpOf: GOP };
+      const GOP = { tk_wm: 0.16, tk_ph: 0.16, tk_ah: 0.16, tk_med_l: 0.07, tk_med_r: 0.07, tk_pons_l: 0.07, tk_pons_r: 0.07, tk_mid_l: 0.07, tk_mid_r: 0.07, tk_thal_r: 0.08, bp_cblL: 0.05, bp_cblR: 0.05 }; GYRI.forEach(n => { GOP[n] = 0.028;  /* v5.08: less brain fog around the pathways */ BASE[n] = [0.90, 0.82, 0.80]; });
+      const LONG = { packs: ['bp'], view: 'trkPL', views: ['trkPL', 'posterior', 'trkAL', 'anterior', 'lateral'], target: [0, 40, 1494], half: 222, aspect: 0.72, zoomMax: 8, pickR: 5, ghostOp: 0.12, ghostOpOf: GOP, inflate: { rx: '^tk_p_', mm: 1.1, sign: -1 } };   // v5.08: the neuron paths drawn thicker
 
       // ---------- 1. DCML – the dorsal columns – medial lemniscus pathway (right side of the body -> left S1)
       scene('trk', 'trk_dcml', 'Dorsal columns – Medial lemniscus (DCML)', 'الأعمدة الخلفية – الشريط الإنسي (DCML)', Object.assign({}, LONG, {
@@ -26651,6 +26678,11 @@
               W(all, { at: [0, -330, 1492.6], fr: 22, forceV: 'trkSec' }), [['שני הצדדים, מתחת לפגיעה', 'Plegia (UMN) + אין תחושה'], ['פגיעה חזית / מותנית', 'Paraplegia'], ['פגיעה צווארית', 'Tetraplegia (Quadriplegia)']])
           });
         }
+        // v5.07: the VPL lies inside the thalamus – show the thalamus see-through; the DRG of this level is painted wider
+        Object.keys(VIS_DIAGRAMS).filter(id => /^trk_/.test(id)).forEach(id => { const P = VIS_DIAGRAMS[id].parts || {};
+          Object.entries(P).forEach(([k, q]) => { const s = q.p3; if (!s) return;
+            if (k === 'vpl' || (s.m || []).some(n => /vpl/.test(n))) s.see = [...new Set((s.see || []).concat('tk_thal_l'))];
+            if (k === 'drg' && s.r) { s.r = Math.max(s.r, 6.5); s.noSnap = true; } }); });
         VIS_CHAINS.trk.push({ d: 'trk_les', he: 'חוסר תפקוד – גבהים שונים', ar: 'خلل – مستويات مختلفة' }, { d: 'trk_lesx', he: 'חוסר תפקוד – חתך, UMN/LMN', ar: 'خلل – مقطع، UMN/LMN' });
 
         // ---------- the info panel: visual-field discs, the deficit rows and the UMN / LMN table
