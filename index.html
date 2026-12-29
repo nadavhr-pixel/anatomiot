@@ -7,6 +7,7 @@
 <title>אנטומיות ושות׳ | Anatomy & Co. Trivia</title>
 <script src="packs/vis_img.f7a3aa16a2.js"></script>
   <!-- Tailwind CSS -->
+  <link rel="stylesheet" href="tw.css?v=1798556925">  <!-- v5.27: prebuilt Tailwind – the page stays styled even when cdn.tailwindcss.com does not load -->
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <!-- Canvas Confetti -->
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
@@ -17,7 +18,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <script>
-    tailwind.config = {
+    if (window.tailwind) tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
@@ -26137,7 +26138,7 @@ QUESTIONS_DATA.anatomy.push(...[{"id": "anat_980", "emoji": "🧗", "deck": "a15
     // at a safe moment (on the main screen, not in the middle of a game, a duel or an interactive mode).
     // ============================================================================
     (function () {
-      const BUILD = '1798548324';
+      const BUILD = '1798556925';
       window.APP_BUILD = BUILD;
       if (!/^https?:$/.test(location.protocol) || /claude|localhost|127\.0\.0\.1/.test(location.hostname)) return;
       let pending = false;
