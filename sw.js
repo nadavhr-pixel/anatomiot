@@ -1,9 +1,9 @@
 // אנטומיות ושות׳ – offline support for the home-screen app.
 // Pages: network first (always the newest version when online), the last copy when offline.
 // 3D packs: their file names carry a content hash, so a cached copy never goes stale – served from the cache.
-const BUILD = '1798615282', PAGE = 'anat-page', PACKS = 'anat-packs';
+const BUILD = '1798618540', PAGE = 'anat-page', PACKS = 'anat-packs';
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(PAGE).then(c => c.addAll(['./', './tw.css?v=1798615282', './manifest.webmanifest', './icon-192.png', './icon-512.png'])).catch(() => { }));
+  e.waitUntil(caches.open(PAGE).then(c => c.addAll(['./', './tw.css?v=1798618540', './manifest.webmanifest', './icon-192.png', './icon-512.png'])).catch(() => { }));
   self.skipWaiting();
 });
 self.addEventListener('activate', (e) => {
